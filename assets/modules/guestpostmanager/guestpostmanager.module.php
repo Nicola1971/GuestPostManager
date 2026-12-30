@@ -1,6 +1,6 @@
 <?php
 /**
- * GuestPostManager 0.2.0 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
+ * GuestPostManager 0.3.0 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
  *
  * Included by the module code (install/assets/modules/GuestPostManager.tpl)
  * inside evalModule(): the module properties are local variables.
@@ -16,11 +16,11 @@ if (!isset($modx) || !is_object($modx)) {
 }
 $gpPath = rtrim(str_replace('\\', '/', MODX_BASE_PATH), '/') . '/assets/modules/guestpostmanager/';
 require_once $gpPath . 'includes/functions.php';
-foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections', 'GuestExport', 'GuestCheck', 'GuestRemove') as $gpClass) {
+foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections', 'GuestExport', 'GuestCheck', 'GuestRemove', 'GuestMail') as $gpClass) {
     require_once $gpPath . 'classes/' . $gpClass . '.php';
 }
 
-$gpVersion = '0.2.0';
+$gpVersion = '0.3.0';
 $gpModuleId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $gpLang = gp_load_lang($gpPath . 'lang/', gp_cfg($modx, 'manager_language', 'english'));
 $gpUrl = 'index.php?a=112&id=' . $gpModuleId;
@@ -30,19 +30,7 @@ if (defined('EVO_CORE_PATH') && function_exists('csrf_token') && csrf_token()) {
 }
 $gpPlain = $gpUrl;
 // module configuration; an empty field is a choice, a missing one is the usual value
-$gpCfg = array(
-    'mark_tv' => isset($guest_tv) && trim($guest_tv) !== '' ? trim($guest_tv) : 'GuestTv',
-    'mark_value' => isset($mark_value) && trim($mark_value) !== '' ? trim($mark_value) : 'guestpost',
-    'list_value' => isset($list_value) ? trim($list_value) : '',
-    'client_tv' => isset($client_tv) ? trim($client_tv) : '',
-    // any of them counts as being on the home page
-    'home_tvs' => (isset($home_tv1) ? trim($home_tv1) : '') . ',' . (isset($home_tv2) ? trim($home_tv2) : ''),
-    'home_value' => isset($home_value) ? trim($home_value) : '',
-    'keep_months' => isset($keep_months) && is_numeric($keep_months) ? max(-1, (int)$keep_months) : 36,
-    'list_months' => isset($list_months) && is_numeric($list_months) ? max(-1, (int)$list_months) : 12,
-    'home_days' => isset($home_days) && is_numeric($home_days) ? max(0, (int)$home_days) : 30,
-    'warn_days' => isset($warn_days) && is_numeric($warn_days) ? max(0, (int)$warn_days) : 30,
-);
+$gpCfg = gp_config(get_defined_vars());
 $gpPer = isset($per_page) && (int)$per_page > 0 ? (int)$per_page : 50;
 $gpCanEdit = $modx->hasPermission('edit_document') && $modx->hasPermission('save_document');
 
@@ -73,7 +61,7 @@ if ($gpModuleId > 0) {
 // ------------------------------------------------------------------ tab and filters
 $gpTabs = array('posts', 'links', 'sites', 'clients', 'help');
 $gpStates = array(
-    'posts' => array('todo', 'gone', 'dead', 'homedo', 'expired', 'soon', 'running', 'home', 'noagreed', 'noclient', 'closed', 'all'),
+    'posts' => array('todo', 'gone', 'dead', 'homedo', 'expired', 'soon', 'running', 'home', 'noclient', 'closed', 'mention', 'all'),
     'links' => array('new', 'marked', 'no', 'all'),
     'sites' => array('seen', 'ignored', 'all'),
 );
@@ -97,7 +85,7 @@ if (empty($_POST) && !count(array_diff($gpAsked, array('gp_tab', 'gp_sec', 'gp_y
 }
 $gpHasStates = isset($gpStates[$gpTab]);
 $gpF = array(
-    'state' => $gpHasStates ? (in_array($gpGet('gp_state'), $gpStates[$gpTab], true) ? $gpGet('gp_state') : $gpStates[$gpTab][0]) : '',
+    'state' => $gpHasStates ? (in_array($gpGet('gp_state'), $gpStates[$gpTab], true) ? $gpGet('gp_state') : (isset($_GET['gp_clear']) ? 'all' : $gpStates[$gpTab][0])) : '', // without filters = all
     'q' => mb_substr($gpGet('gp_q'), 0, 200, 'UTF-8'),
     'sort' => isset($gpColumns[$gpTab]) && preg_match('/^(' . $gpColumns[$gpTab] . ')-(asc|desc)$/', $gpGet('gp_sort')) ? $gpGet('gp_sort') : '',
     'page' => max(1, (int)$gpGet('gp_page', '1')),
@@ -154,7 +142,7 @@ if (isset($_GET['gp_edit']) && $gpCanEdit) {
 }
 // the line that says which filters are on
 $gpOnLine = function () use ($gpTab, $gpF, $gpStates, $gpSections, $gpRestored, $gpPlain, $gpLang) {
-    $says = array_filter(array(isset($gpStates[$gpTab]) && $gpF['state'] !== $gpStates[$gpTab][0] ? $gpLang['s_' . $gpTab . '_' . $gpF['state']] : '', $gpSections->text($gpLang), $gpF['q'] !== '' ? '"' . $gpF['q'] . '"' : ''), 'strlen');
+    $says = array_filter(array(isset($gpStates[$gpTab]) && $gpF['state'] !== 'all' ? $gpLang['s_' . $gpTab . '_' . $gpF['state']] : '', $gpSections->text($gpLang), $gpF['q'] !== '' ? '"' . $gpF['q'] . '"' : ''), 'strlen');
     return !count($says) ? '' : '<span id="gpOn"' . ($gpRestored ? ' class="gp-on"' : '') . '>' . gp_h(gp_ph($gpLang[$gpRestored ? 'on_back' : 'on_now'], array('what' => implode(' + ', $says))))
         . ' <a id="gpClear" href="' . gp_h($gpPlain . '&gp_tab=' . $gpTab . '&gp_clear=1') . '">' . gp_h($gpLang['on_clear']) . '</a></span>';
 };

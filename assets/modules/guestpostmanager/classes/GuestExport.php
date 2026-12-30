@@ -51,12 +51,12 @@ class GuestExport
             case 'title': return $p['title'];
             case 'url': return $p['deleted'] ? '' : gp_site_url($this->modx, $p['id']);
             case 'client': return $p['client'];
-            case 'kind': return implode(', ', array_map(function ($x) use ($L) { return $L['kind_' . $x]; }, $p['kinds']));
-            case 'links': return implode("\n", array_map(function ($l) use ($L) { return $l['url'] . ($l['present'] ? '' : ' (' . gp_ph($L['lost_on'], array('date' => date('d/m/Y', (int)$l['lost']))) . ')'); }, $p['paid']));
+            case 'kind': return implode(', ', array_map(function ($x) use ($L) { return $L['kind_' . $x]; }, $p['kinds'])) . ($p['mention'] ? ', ' . $L['mention'] : '');
+            case 'links': return $p['mention'] && !count($p['paid']) ? $L['mention'] : implode("\n", array_map(function ($l) use ($L) { return $l['url'] . ($l['present'] ? '' : ' (' . gp_ph($L['lost_on'], array('date' => date('d/m/Y', (int)$l['lost']))) . ')'); }, $p['paid']));
             case 'rel': return implode("\n", array_map(function ($l) use ($L) { return $l['rel'] === '' ? $L['rel_normal'] : $l['rel']; }, $p['paid']));
             case 'start': return array($p['start']);
             case 'until': return $p['draft'] ? '' : ($p['until'] === '' ? $L['forever'] : array($p['until']));
-            case 'time': return $p['draft'] ? '' : gp_months($p['months'], $L) . ($p['agreed'] ? '' : ' (' . $L['proposed'] . ')');
+            case 'time': return $p['draft'] ? '' : gp_months($p['months'], $L);
             case 'home': return array($p['homeuntil']);
             case 'state':
                 $out = $p['closed'] ? array($L['closed']) : ($p['draft'] ? array($L['draft']) : array());
@@ -72,7 +72,7 @@ class GuestExport
     /**
      * Sends the file and ends the request.
      * $lines: what the list is, written at the top of the PDF
-     * $client: the file is for the client, so times that are only proposed and
+     * $client: the file is for the client, so days on the home page only proposed and
      * links that are not in the article are left out
      */
     public function send(array $posts, array $keys, $format, $name, array $lines, $client = false)
@@ -86,7 +86,7 @@ class GuestExport
             }
             $row = array();
             foreach (array_keys($titles) as $k) {
-                $row[] = $client && $k === 'until' && !$p['agreed'] ? '' : $this->cell($p, $k);
+                $row[] = $this->cell($p, $k);
             }
             $rows[] = $row;
         }

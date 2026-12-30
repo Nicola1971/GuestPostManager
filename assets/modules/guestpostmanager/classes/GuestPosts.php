@@ -3,7 +3,8 @@
  * GuestPosts - the guest posts, what was agreed for each one and what is to do
  *
  * An article is a guest post when its TV says so. The dates agreed with the
- * client are in the table "guestposts"; without them the usual ones are proposed.
+ * client are in the table "guestposts"; without them the time to keep the link is
+ * the one of the configuration, and the days on the home page are proposed.
  *
  * @author  Nicola Lambathakis http://www.tattoocms.it/
  * @license GPL
@@ -130,10 +131,10 @@ class GuestPosts
             foreach ($this->store->rows('SELECT c.id, c.pagetitle, c.published, c.deleted, c.publishedon, c.createdon, c.pub_date FROM ' . $this->store->table('site_content') . ' c WHERE c.id IN (' . implode(',', $some) . ')' . $this->store->access()) as $r) {
                 $id = (int)$r['id'];
                 $a = isset($agreed[$id]) ? $agreed[$id] : null;
-                if ((int)$r['deleted'] && (!$a || $a['months'] === null || $a['state'] === 'closed')) {
-                    continue; // deleted, and nothing was promised
-                }
                 $out[$id] = $this->post($r, $marked[$id], $a, isset($links[$id]) ? $links[$id] : array(), isset($home[$id]) ? $home[$id] : array(), isset($clients[$id]) ? $clients[$id] : '', $today);
+                if ($out[$id]['deleted'] && !$out[$id]['running']) {
+                    unset($out[$id]); // deleted, and nothing more is due
+                }
             }
         }
         krsort($out);
@@ -149,7 +150,7 @@ class GuestPosts
             'id' => (int)$r['id'], 'title' => trim((string)$r['pagetitle']), 'published' => $published, 'deleted' => (bool)(int)$r['deleted'], 'kinds' => $kinds, 'client' => $client,
             'online' => $on > 86400 ? date('Y-m-d', $on) : '', 'home' => $home, 'links' => $links, 'flags' => array(),
             'closed' => $a && $a['state'] === 'closed', 'agreed' => $a && $a['months'] !== null, 'invoice' => $a ? (string)$a['invoice'] : '', 'note' => $a ? (string)$a['note'] : '',
-            'ownstart' => $a ? (string)$a['start'] : '', 'ownhomestart' => $a ? (string)$a['homestart'] : '',
+            'mention' => $a && !empty($a['mention']), 'ownstart' => $a ? (string)$a['start'] : '', 'ownhomestart' => $a ? (string)$a['homestart'] : '',
         );
         $p['start'] = $p['ownstart'] !== '' ? $p['ownstart'] : $p['online'];
         $p['months'] = $p['agreed'] ? (int)$a['months'] : (int)$this->cfg[in_array('post', $kinds, true) ? 'keep_months' : 'list_months'];
@@ -172,7 +173,9 @@ class GuestPosts
         if (!$p['closed'] && !$p['draft']) {
             $running = $p['until'] === '' || $p['until'] >= $today;
             if ($running) {
-                if (count($gone) || $p['nolink']) {
+                if ($p['mention']) {
+                    // a brand mention: no link is due
+                } elseif (count($gone) || $p['nolink']) {
                     $f[] = 'missing';
                 } elseif (count($lost)) {
                     $f[] = 'changed';
@@ -183,7 +186,7 @@ class GuestPosts
                 if ($p['until'] !== '' && $p['until'] <= self::days($today, (int)$this->cfg['warn_days'])) {
                     $f[] = 'soon';
                 }
-            } elseif ($published && count($there)) {
+            } elseif ($published && (count($there) || $p['mention'])) {
                 $f[] = 'expired';
             }
         }
@@ -211,9 +214,9 @@ class GuestPosts
             case 'todo': return count($p['flags']) > 0;
             case 'home': return count($p['home']) > 0;
             case 'closed': return $p['closed'];
+            case 'mention': return $p['mention'];
             case 'running': return $p['running'];
             case 'noclient': return $p['client'] === '';
-            case 'noagreed': return !$p['agreed'] && !$p['closed'];
             case 'gone': return count(array_intersect(array('missing', 'offline', 'changed'), $p['flags'])) > 0;
             case 'homedo': return count(array_intersect(array('home_due', 'home_absent'), $p['flags'])) > 0;
         }
@@ -224,7 +227,7 @@ class GuestPosts
     public function save($docid, array $values, $user)
     {
         $set = array('editedon=' . time(), 'editedby=' . (int)$user);
-        foreach (array('state', 'start', 'months', 'homestart', 'homedays', 'invoice', 'note') as $k) {
+        foreach (array('state', 'start', 'months', 'homestart', 'homedays', 'invoice', 'note', 'mention') as $k) {
             if (array_key_exists($k, $values)) {
                 $set[] = $k . '=' . $this->store->quote($values[$k]);
             }

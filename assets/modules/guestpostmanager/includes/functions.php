@@ -5,7 +5,8 @@
  * @author  Nicola Lambathakis http://www.tattoocms.it/
  * @license GPL
  */
-if (!defined('IN_MANAGER_MODE') || IN_MANAGER_MODE !== true) {
+// also used by the plugin, on the site
+if (!defined('MODX_BASE_PATH')) {
     die('<b>INCLUDE_ORDERING_ERROR</b><br /><br />Please use the EVO Content Manager instead of accessing this file directly.');
 }
 
@@ -215,6 +216,31 @@ function gp_pages($pages, $page, $url)
         $out .= '<a href="' . gp_h($url . '&gp_page=' . $i) . '"' . ($i === $page ? ' class="gp-page-on" aria-current="page"' : '') . '>' . $i . '</a>';
     }
     return $out === '' ? '' : '<nav class="gp-pages">' . $out . '</nav>';
+}
+
+/** configuration of the module; an empty field is a choice, a missing one is the usual value */
+function gp_config(array $v)
+{
+    $text = function ($k, $usual = '') use ($v) {
+        return isset($v[$k]) && is_scalar($v[$k]) ? trim((string)$v[$k]) : $usual;
+    };
+    $number = function ($k, $min, $usual) use ($text) {
+        return is_numeric($text($k)) ? max($min, (int)$text($k)) : $usual;
+    };
+    return array(
+        'mark_tv' => $text('guest_tv') !== '' ? $text('guest_tv') : 'GuestTv',
+        'mark_value' => $text('mark_value') !== '' ? $text('mark_value') : 'guestpost',
+        'list_value' => $text('list_value'),
+        'client_tv' => $text('client_tv'),
+        // any of them counts as being on the home page
+        'home_tvs' => $text('home_tv1') . ',' . $text('home_tv2'),
+        'home_value' => $text('home_value'),
+        'keep_months' => $number('keep_months', -1, 36),
+        'list_months' => $number('list_months', -1, 12),
+        'home_days' => $number('home_days', 0, 30),
+        'warn_days' => $number('warn_days', 0, 30),
+        'mail_to' => $text('mail_to'),
+    );
 }
 
 /** which words describe a flag of a post */

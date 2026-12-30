@@ -182,6 +182,18 @@ if ($gpDo === 'scan') {
     if (!array_sum($r)) {
         $msg[] = array('alert', gp_h($gpLang['nothing_changed']));
     }
+} elseif (preg_match('/^mention:(\d+)$/', $gpDo, $m)) {
+    $all = $gpPosts->all();
+    if (isset($all[(int)$m[1]])) {
+        $gpPosts->save((int)$m[1], array('mention' => 1), $gpUser);
+        $msg[] = array('success', gp_h(gp_ph($gpLang['done_mention'], array('title' => $all[(int)$m[1]]['title']))));
+    } else {
+        $msg[] = array('alert', gp_h($gpLang['not_marked']));
+    }
+} elseif ($gpDo === 'mail_test') {
+    $gpMail = new GuestMail($modx, $gpStore, $gpCfg, $gpLang);
+    $r = $gpMail->test();
+    $msg[] = array($r === '' ? 'success' : 'alert', gp_h($r === '' ? gp_ph($gpLang['mail_sent'], array('to' => $gpCfg['mail_to'])) : gp_ph($gpLang['mail_failed'], array('why' => $r))));
 } elseif ($gpDo === 'save') {
     $d = (int)$gpPost('gp_doc');
     $all = $gpPosts->all();
@@ -211,6 +223,7 @@ if ($gpDo === 'scan') {
         $gpPosts->save($d, array(
             'start' => $start, 'months' => $months, 'homestart' => $day('gp_homestart', $start === null ? $all[$d]['online'] : $start), 'homedays' => $home,
             'invoice' => mb_substr($gpPost('gp_invoice'), 0, 180, 'UTF-8'), 'note' => mb_substr($gpPost('gp_note'), 0, 5000, 'UTF-8'), 'state' => $gpPost('gp_closed') === '1' ? 'closed' : '',
+            'mention' => $gpPost('gp_mention') === '1' ? 1 : 0,
         ), $gpUser);
         if (isset($_POST['gp_client']) && $gpClientTv && $gpPost('gp_client') !== $gpPost('gp_client_was')) {
             $r = $gpClient($d, $gpPost('gp_client'));

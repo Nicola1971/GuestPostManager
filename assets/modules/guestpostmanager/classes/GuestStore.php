@@ -9,6 +9,8 @@ class GuestStore
 {
     private $modx;
     private $tvs = array();
+    /** the reminders look at all the articles, whoever is visiting the site */
+    public $everything = false;
 
     public function __construct($modx)
     {
@@ -50,7 +52,7 @@ class GuestStore
     public function install()
     {
         if (!$this->installed('guestposts')) {
-            // NULL in months or homedays = nothing agreed yet, the module proposes the usual ones
+            // NULL in months or homedays = not indicated, the ones of the configuration
             $this->modx->db->query('CREATE TABLE IF NOT EXISTS ' . $this->table('guestposts') . " (
                 `docid` int(10) unsigned NOT NULL,
                 `state` varchar(10) NOT NULL DEFAULT '',
@@ -88,6 +90,10 @@ class GuestStore
         // since 0.2: answer of the site of the client
         if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts_links') . " LIKE 'answer'"))) {
             $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts_links') . " ADD `answer` varchar(10) NOT NULL DEFAULT '', ADD `code` int(11) NOT NULL DEFAULT 0, ADD `movedto` varchar(190) NOT NULL DEFAULT '', ADD `checkedon` int(11) NOT NULL DEFAULT 0");
+        }
+        // since 0.3: the client paid for being named, without a link
+        if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts') . " LIKE 'mention'"))) {
+            $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts') . ' ADD `mention` tinyint(1) NOT NULL DEFAULT 0');
         }
         // since 0.2: links taken away by the module
         if (!$this->installed('guestposts_undo')) {
@@ -129,7 +135,7 @@ class GuestStore
     /** SQL condition: only the documents this user can see in the tree (alias c) */
     public function access()
     {
-        if (empty($_SESSION['mgrRole']) || (int)$_SESSION['mgrRole'] === 1) {
+        if ($this->everything || empty($_SESSION['mgrRole']) || (int)$_SESSION['mgrRole'] === 1) {
             return '';
         }
         $groups = isset($_SESSION['mgrDocgroups']) ? array_filter(array_map('intval', (array)$_SESSION['mgrDocgroups'])) : array();

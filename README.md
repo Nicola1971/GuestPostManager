@@ -3,17 +3,22 @@
 
 ## Features
 - **Find**: reads all the articles and lists the ones with links to other sites, so the guest posts you forgot to mark come out. Social networks and sources can be ignored.
-- **Deadlines**: how long each link must stay, with the usual times proposed and a different one for each post when needed. Expired and expiring posts are in evidence.
+- **Deadlines**: how long each link must stay: 3 years if you do not say otherwise (you choose it in the configuration), or a different time for each post. Expired and expiring posts are in evidence.
 - **Missing links**: if the link of a client disappears from the article before time, or the article is unpublished, you know it at once.
 - **Home page**: how many days a post was promised on the home page, and whether it is still there.
 - **Clients**: posts, deadlines and sites of each client.
 - **Export**: Excel, CSV and PDF, with the columns you choose, of the selected posts or of the filtered list. For each client, a file ready to send.
 - **Link check**: with a button, asks the sites of the clients whether the linked pages still exist, and tells you about missing pages and changed domains.
 - **Link removal**: takes the client's links out of the selected articles and leaves the words, with a preview and an undo.
+- **Brand mentions**: label the posts that name the client without a link, and the missing link is no longer reported.
+- **Reminder by e-mail**: a mail to you on the day a post expires, or its days on the home page end. Never to the clients.
 - **Your TVs**: works with the TVs you already have, and never touches their other values.
 - **You decide**: the module never removes links unless you ask, and never removes articles.
 
 Install the zip with **Extras**, then write the names of your TVs in the module configuration: the one that marks the guest posts, the client, the home page positions.
+
+## Reminder by e-mail
+Write your address in the module configuration (**E-mail address for the reminders**), then open the **Help** tab and send a test mail. The mail is sent by the plugin **GuestPostReminder**, installed with the module: it looks once a day, when somebody visits the site or signs in to the manager, so no cron job is needed. Each deadline is told once.
 
 ## TVs of the home page
 New site: the simplest TV is a **checkbox** with the option `On the home page==1` and no default value. In the module configuration, write `1` as the value that means "on the home page".
@@ -29,11 +34,24 @@ You already have a TV with the options `no||si`? It works as it is: write `si` a
    | `[*InHome*]:is:no` | **else, like `si`** | then | else |
    | `[*InHome*]:not:no` | **then, like `si`** | else | then |
 
-   Do the same with DocLister filters that look for `no`. `AND(tv:InHome:is:si)` stays as it is.
+   DocLister, the list of the articles on the home page: this filter stays as it is, before and after.
+
+   ```
+   [[DocLister? &parents=`0` &depth=`5` &filters=`AND(tv:InHome:is:si)`]]
+   ```
+
+   If you have filters that look for `no`, turn them around too.
 2. **Open the TV** (Elements > Template Variables), and note down its type, options and default value, in case you want to go back.
 3. **Input type**: Check Box. **Input option values**: `In home==si`. The value saved is the same `si` as before.
 4. **Default value**: delete the text, leave the field empty and save.
 5. **Check**: the articles on the home page are still ticked, and the home page shows the same ones. Articles that hold an old `no` are simply not ticked: the `no` goes away the next time you save them.
+
+## 0.3.0
+- Reminder by e-mail on the day a post expires (optional)
+- The usual time to keep a link is now the real deadline, no longer a proposal to confirm
+- German, Spanish, French, Dutch, Russian and Ukrainian
+- Label for brand mentions, posts without a link
+- "Remove all the filters" shows all the posts
 
 ## 0.2.0
 - Export to Excel, CSV and PDF, also for a single client

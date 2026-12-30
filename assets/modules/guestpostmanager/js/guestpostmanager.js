@@ -1,4 +1,4 @@
-/* GuestPostManager 0.2.0 */
+/* GuestPostManager 0.3.0 */
 (function () {
     'use strict';
     var by = function (id) { return document.getElementById(id); };

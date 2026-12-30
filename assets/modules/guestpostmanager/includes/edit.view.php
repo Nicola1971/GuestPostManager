@@ -35,6 +35,8 @@ $gpGoneLinks = count(array_filter($p['links'], function ($l) { return !$l['prese
         <div class="gp-field"><label for="gpHomeDays"><?= gp_h($gpLang['homedays']) ?></label>
             <input type="number" id="gpHomeDays" name="gp_homedays" class="form-control" min="0" max="3650" value="<?= $p['homeagreed'] || count($p['home']) ? $p['homedays'] : '' ?>" placeholder="<?= gp_h($gpLang['homedays_none']) ?>" />
             <span class="gp-info"><span id="gpHomeUntil" data-text="<?= gp_h($gpLang['until_is']) ?>"></span> <?= gp_h(count($p['home']) ? gp_ph($gpLang['home_now'], array('tv' => implode(', ', $p['home']))) : (count(GuestPosts::positions($gpCfg['home_tvs'])) ? $gpLang['home_not'] : $gpLang['home_unset'])) ?></span></div>
+        <div class="gp-field gp-all"><label><input type="checkbox" id="gpMention" name="gp_mention" value="1"<?= $p['mention'] ? ' checked' : '' ?> /> <?= gp_h($gpLang['mention_field']) ?></label>
+            <span class="gp-info"><?= gp_h($gpLang['mention_t']) ?></span></div>
         <div class="gp-field gp-all"><span class="gp-label"><?= gp_h($gpLang['paid_which']) ?></span>
             <?php if (!count($p['links'])) { ?><p><?= gp_h($gpLang['fl_nolink_t']) ?></p><?php } else { ?>
             <input type="hidden" name="gp_links_shown" value="<?= implode(',', $gpPaidIds) ?>" />
