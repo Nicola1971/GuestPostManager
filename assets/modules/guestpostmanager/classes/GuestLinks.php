@@ -47,7 +47,7 @@ class GuestLinks
         return false;
     }
 
-    private static function attr($tag, $name)
+    public static function attr($tag, $name)
     {
         $m = array();
         if (!preg_match('/\s' . $name . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>"\']+))/i', $tag, $m)) {

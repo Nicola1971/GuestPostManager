@@ -217,6 +217,29 @@ function gp_pages($pages, $page, $url)
     return $out === '' ? '' : '<nav class="gp-pages">' . $out . '</nav>';
 }
 
+/** which words describe a flag of a post */
+function gp_flag(array $p, $f)
+{
+    return $f === 'missing' && $p['nolink'] ? 'nolink' : ($f === 'offline' && $p['deleted'] ? 'deleted' : $f);
+}
+
+/** address of an article on the site */
+function gp_site_url($modx, $id)
+{
+    $url = (string)$modx->makeUrl((int)$id, '', '', 'full');
+    return preg_match('~^https?://~i', $url) ? $url : MODX_SITE_URL . ltrim($url !== '' ? $url : 'index.php?id=' . (int)$id, '/');
+}
+
+/** what the site of a client answered, when it is not all right */
+function gp_answer(array $l, array $lang)
+{
+    if (!$l['present'] || !in_array($l['answer'], array('gone', 'down', 'moved', 'unsure'), true)) {
+        return '';
+    }
+    $text = gp_ph($lang['an_' . $l['answer']], array('site' => $l['movedto']));
+    return '<span class="gp-badge' . (in_array($l['answer'], array('gone', 'down'), true) ? ' gp-flag' : '') . '" data-answer="' . gp_h($l['answer']) . '" title="' . gp_h($lang['an_' . $l['answer'] . '_t'] . ' ' . gp_ph($lang['checked_on'], array('date' => date('d/m/Y', (int)$l['checkedon'])))) . '">' . gp_h($text . ((int)$l['code'] >= 400 ? ' (' . (int)$l['code'] . ')' : '')) . '</span>';
+}
+
 /** type of a link, for the search engines */
 function gp_rel(array $link, array $lang)
 {

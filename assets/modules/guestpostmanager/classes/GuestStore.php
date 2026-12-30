@@ -85,6 +85,26 @@ class GuestStore
                 KEY `host` (`host`)
             )");
         }
+        // since 0.2: answer of the site of the client
+        if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts_links') . " LIKE 'answer'"))) {
+            $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts_links') . " ADD `answer` varchar(10) NOT NULL DEFAULT '', ADD `code` int(11) NOT NULL DEFAULT 0, ADD `movedto` varchar(190) NOT NULL DEFAULT '', ADD `checkedon` int(11) NOT NULL DEFAULT 0");
+        }
+        // since 0.2: links taken away by the module
+        if (!$this->installed('guestposts_undo')) {
+            $this->modx->db->query('CREATE TABLE IF NOT EXISTS ' . $this->table('guestposts_undo') . " (
+                `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+                `docid` int(10) unsigned NOT NULL,
+                `items` longtext NOT NULL,
+                `content` longtext NOT NULL,
+                `newhash` char(40) NOT NULL DEFAULT '',
+                `closed` tinyint(1) NOT NULL DEFAULT 0,
+                `createdon` int(11) NOT NULL DEFAULT 0,
+                `createdby` int(11) NOT NULL DEFAULT 0,
+                `undone` int(11) NOT NULL DEFAULT 0,
+                PRIMARY KEY (`id`),
+                KEY `docid` (`docid`)
+            )");
+        }
         if (!$this->installed('guestposts_options')) {
             $this->modx->db->query('CREATE TABLE IF NOT EXISTS ' . $this->table('guestposts_options') . ' (
                 `name` varchar(40) NOT NULL,

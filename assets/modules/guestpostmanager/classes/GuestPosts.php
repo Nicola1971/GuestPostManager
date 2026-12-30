@@ -13,7 +13,7 @@ class GuestPosts
     const FOREVER = -1;
 
     /** what is to do, the most urgent first */
-    public static $todo = array('missing', 'offline', 'home_due', 'home_absent', 'changed', 'expired', 'soon');
+    public static $todo = array('missing', 'offline', 'home_due', 'home_absent', 'changed', 'dead', 'expired', 'soon');
 
     private $modx;
     private $store;
@@ -186,6 +186,9 @@ class GuestPosts
             } elseif ($published && count($there)) {
                 $f[] = 'expired';
             }
+        }
+        if (!$p['closed'] && !$p['draft'] && count(array_filter($there, function ($l) { return in_array($l['answer'], array('gone', 'down'), true); }))) {
+            $f[] = 'dead';
         }
         // the days on the home page have their own end, also when the rest is closed
         if (count($home)) {

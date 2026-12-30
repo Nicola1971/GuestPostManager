@@ -12,7 +12,7 @@ $gpGoneLinks = count(array_filter($p['links'], function ($l) { return !$l['prese
 <form method="post" action="<?= gp_h($gpHere) ?>" class="gp-card" id="gpEdit">
     <input type="hidden" name="gp_token" value="<?= gp_h($gpToken) ?>" /><input type="hidden" name="gp_doc" value="<?= $p['id'] ?>" />
     <h2><?= gp_h($p['title']) ?> <span class="gp-info">(<?= $p['id'] ?>)</span></h2>
-    <?php if (count($p['flags'])) { ?><div class="gp-warnbox"><?php foreach ($p['flags'] as $f) { ?><div><?= gp_h($gpLang['fl_' . ($f === 'missing' && $p['nolink'] ? 'nolink' : ($f === 'offline' && $p['deleted'] ? 'deleted' : $f)) . '_t']) ?></div><?php } ?></div><?php } ?>
+    <?php if (count($p['flags'])) { ?><div class="gp-warnbox"><?php foreach ($p['flags'] as $f) { ?><div><?= gp_h($gpLang['fl_' . (gp_flag($p, $f)) . '_t']) ?></div><?php } ?></div><?php } ?>
     <div class="gp-form">
         <?php if ($gpHasClient && !$gpMulti) { ?><div class="gp-field"><label for="gpClient"><?= gp_h($gpLang['h_client']) ?></label>
             <input type="hidden" name="gp_client_was" value="<?= gp_h($p['client']) ?>" />
@@ -38,7 +38,7 @@ $gpGoneLinks = count(array_filter($p['links'], function ($l) { return !$l['prese
         <div class="gp-field gp-all"><span class="gp-label"><?= gp_h($gpLang['paid_which']) ?></span>
             <?php if (!count($p['links'])) { ?><p><?= gp_h($gpLang['fl_nolink_t']) ?></p><?php } else { ?>
             <input type="hidden" name="gp_links_shown" value="<?= implode(',', $gpPaidIds) ?>" />
-            <ul class="gp-hosts" id="gpPaid"><?php foreach ($p['links'] as $l) { ?><li><label><input type="checkbox" name="gp_link[]" value="<?= $l['id'] ?>"<?= in_array($l['id'], $gpPaidIds, true) ? ' checked' : '' ?> /> <b<?= $l['present'] ? '' : ' class="gp-lost"' ?>><?= gp_h($l['host']) ?></b></label> <?= $l['present'] ? gp_rel($l, $gpLang) : '<span class="gp-badge gp-flag">' . gp_h(gp_ph($gpLang['lost_on'], array('date' => date('d/m/Y', (int)$l['lost'])))) . '</span>' ?> <span><?= gp_h($l['label']) ?></span><small class="gp-url"><?= gp_h($l['url']) ?></small></li><?php } ?></ul>
+            <ul class="gp-hosts" id="gpPaid"><?php foreach ($p['links'] as $l) { ?><li><label><input type="checkbox" name="gp_link[]" value="<?= $l['id'] ?>"<?= in_array($l['id'], $gpPaidIds, true) ? ' checked' : '' ?> /> <b<?= $l['present'] ? '' : ' class="gp-lost"' ?>><?= gp_h($l['host']) ?></b></label> <?= $l['present'] ? gp_rel($l, $gpLang) . ' ' . gp_answer($l, $gpLang) : '<span class="gp-badge gp-flag">' . gp_h(gp_ph($gpLang['lost_on'], array('date' => date('d/m/Y', (int)$l['lost'])))) . '</span>' ?> <span><?= gp_h($l['label']) ?></span><small class="gp-url"><?= gp_h($l['url']) ?></small></li><?php } ?></ul>
             <span class="gp-info"><?= gp_h($gpLang['paid_t']) ?></span>
             <?php if ($gpGoneLinks) { ?><label class="gp-check-label"><input type="checkbox" name="gp_forget" value="1" /> <?= gp_h($gpLang['forget']) ?></label><?php }} ?></div>
         <div class="gp-field gp-all"><label for="gpNote"><?= gp_h($gpLang['note']) ?></label>

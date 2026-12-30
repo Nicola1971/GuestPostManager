@@ -106,6 +106,82 @@ if ($gpDo === 'scan') {
     } elseif (!$done && !count($msg)) {
         $msg[] = array('alert', gp_h($gpLang['nothing_changed']));
     }
+} elseif (preg_match('/^(export|client)_(xlsx|csv|pdf)$/', $gpDo, $m) && in_array($m[2], GuestExport::formats(), true)) {
+    require_once $gpPath . 'classes/GuestPdf.php';
+    @set_time_limit(300);
+    include $gpPath . 'includes/list.php';
+    if ($m[1] === 'client') {
+        $gpName = $gpPost('gp_client');
+        $gpKeys = GuestExport::forClient();
+        // the posts on the site, also the closed ones; not the drafts
+        $gpRows = array_filter($gpPart, function ($p) use ($gpName) { return !$p['draft'] && !$p['deleted'] && gp_plain($p['client']) === gp_plain($gpName) && $p['client'] !== ''; });
+        $gpRows = gp_sort($gpRows, 'asc', function ($p) { return $p['start']; });
+        $gpLines = array($gpLang['h_client'] . ': ' . $gpName, $gpLang['shown'] . ': ' . count($gpRows));
+        $gpFile = $gpName;
+    } else {
+        $gpKeys = array_values(array_intersect(array_keys(GuestExport::columns($gpLang)), (array)(isset($_POST['gp_cols']) ? $_POST['gp_cols'] : array())));
+        $gpRows = count($gpDocs) ? array_intersect_key($gpPart, array_flip($gpDocs)) : $gpShown;
+        // selected rows in the order of the list
+        $gpRows = array_replace(array_intersect_key($gpShown, $gpRows), $gpRows);
+        $gpLines = array_filter(array($gpLang['s_posts_' . $gpF['state']] . ': ' . count($gpRows), $gpSections->text($gpLang), $gpF['q'] !== '' ? $gpLang['f_search'] . ': ' . $gpF['q'] : ''), 'strlen');
+        $gpFile = 'Guest post';
+        if (count($gpKeys)) {
+            $gpStore->saveOptions(array('export_' . $gpUser => implode(' ', $gpKeys)));
+        }
+    }
+    if (count($gpRows) && count($gpKeys)) {
+        $gpExport = new GuestExport($modx, $gpLang);
+        $gpExport->send($gpRows, $gpKeys, $m[2], $gpFile, array_values($gpLines), $m[1] === 'client');
+    }
+    $msg[] = array('alert', gp_h($gpLang[count($gpRows) ? 'export_nocols' : 'nothing']));
+} elseif ($gpDo === 'check') {
+    // a few addresses at a time; the page asks again until nothing is left
+    $since = $gpNumber($gpPost('gp_since'), 0, 999999) === null ? min((int)$gpPost('gp_since'), time()) : time();
+    list($urls, $left) = GuestCheck::next($gpPosts->all(), $since);
+    if (count($urls)) {
+        // the other pages of the manager must not wait
+        session_write_close();
+        $gpCheck = new GuestCheck($modx, $gpStore);
+        $gpCheck->save(GuestCheck::ask($urls));
+    }
+    gp_end_buffers();
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(array('done' => count($urls), 'left' => $left));
+    exit;
+} elseif ($gpDo === 'remove') {
+    // first the preview, nothing changes yet
+    $_SESSION['guestpostmanager_remove'] = $gpDocs;
+    $gpBack .= count($gpDocs) ? '&gp_remove=1' : '';
+} elseif ($gpDo === 'remove_do') {
+    @set_time_limit(300);
+    unset($_SESSION['guestpostmanager_remove']);
+    $hashes = array();
+    foreach (isset($_POST['gp_hash']) && is_array($_POST['gp_hash']) ? $_POST['gp_hash'] : array() as $d => $h) {
+        if (is_string($h)) {
+            $hashes[(int)$d] = $h;
+        }
+    }
+    $r = $gpRemove->run($hashes, $gpPosts->all(), $gpUser);
+    $changed = $r[1] > 0;
+    if ($r[1]) {
+        $msg[] = array('success', gp_h(gp_ph($gpLang['done_remove'], array('n' => $r[0], 'docs' => $r[1]))));
+    }
+    if ($r[2] + $r[3] || !$r[1]) {
+        $msg[] = array('alert', gp_h(gp_ph($gpLang['rm_changed'], array('n' => $r[2] + $r[3]))));
+    }
+} elseif ($gpDo === 'undo') {
+    @set_time_limit(300);
+    $r = $gpRemove->undo((int)$gpPost('gp_when'), (int)$gpPost('gp_undo'), $gpUser);
+    $changed = $r[0] + $r[1] > 0;
+    foreach (array('success', 'warning', 'alert') as $i => $k) {
+        if ($r[$i]) {
+            $msg[] = array($k, gp_h(gp_ph($gpLang['undone_' . $i], array('n' => $r[$i]))));
+        }
+    }
+    if (!array_sum($r)) {
+        $msg[] = array('alert', gp_h($gpLang['nothing_changed']));
+    }
 } elseif ($gpDo === 'save') {
     $d = (int)$gpPost('gp_doc');
     $all = $gpPosts->all();

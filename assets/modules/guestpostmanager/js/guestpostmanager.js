@@ -1,4 +1,4 @@
-/* GuestPostManager 0.1.1 */
+/* GuestPostManager 0.2.0 */
 (function () {
     'use strict';
     var by = function (id) { return document.getElementById(id); };
@@ -65,6 +65,35 @@
             kind();
         }
         update();
+    }
+
+    // columns and formats of the export
+    var open = by('gpExportOpen'), panel = by('gpExport');
+    if (open && panel) {
+        open.addEventListener('click', function () { panel.hidden = !panel.hidden; open.setAttribute('aria-expanded', String(!panel.hidden)); });
+    }
+
+    // do the sites of the clients answer? A few at a time
+    var check = by('gpCheck'), text = by('gpCheckText');
+    if (check) {
+        var done = 0;
+        var step = function () {
+            var f = new FormData();
+            f.append('gp_do', 'check');
+            f.append('gp_token', check.dataset.token);
+            f.append('gp_since', check.dataset.now);
+            fetch(check.dataset.url, {method: 'POST', body: f, credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (r) {
+                done += r.done;
+                if (r.left > 0 && r.done > 0) {
+                    text.textContent = text.dataset.run + ' ' + done + '/' + (done + r.left);
+                    setTimeout(step, 300);
+                } else {
+                    text.textContent = text.dataset.end;
+                    location.reload();
+                }
+            }).catch(function () { text.textContent = text.dataset.net; check.disabled = false; });
+        };
+        check.addEventListener('click', function () { check.disabled = true; done = 0; text.textContent = text.dataset.run; step(); });
     }
 
     // agreement: the last day, while the person writes

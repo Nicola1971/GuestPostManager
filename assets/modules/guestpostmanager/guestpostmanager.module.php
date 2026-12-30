@@ -1,6 +1,6 @@
 <?php
 /**
- * GuestPostManager 0.1.1 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
+ * GuestPostManager 0.2.0 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
  *
  * Included by the module code (install/assets/modules/GuestPostManager.tpl)
  * inside evalModule(): the module properties are local variables.
@@ -16,11 +16,11 @@ if (!isset($modx) || !is_object($modx)) {
 }
 $gpPath = rtrim(str_replace('\\', '/', MODX_BASE_PATH), '/') . '/assets/modules/guestpostmanager/';
 require_once $gpPath . 'includes/functions.php';
-foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections') as $gpClass) {
+foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections', 'GuestExport', 'GuestCheck', 'GuestRemove') as $gpClass) {
     require_once $gpPath . 'classes/' . $gpClass . '.php';
 }
 
-$gpVersion = '0.1.1';
+$gpVersion = '0.2.0';
 $gpModuleId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $gpLang = gp_load_lang($gpPath . 'lang/', gp_cfg($modx, 'manager_language', 'english'));
 $gpUrl = 'index.php?a=112&id=' . $gpModuleId;
@@ -50,6 +50,7 @@ $gpStore = new GuestStore($modx);
 $gpStore->install();
 $gpLinks = new GuestLinks($modx, $gpStore);
 $gpPosts = new GuestPosts($modx, $gpStore, $gpLinks, $gpCfg);
+$gpRemove = new GuestRemove($modx, $gpStore, $gpLinks, $gpPosts);
 $gpOpt = $gpStore->options();
 $gpMarkTv = $gpStore->tv($gpCfg['mark_tv']);
 $gpClientTv = $gpStore->tv($gpCfg['client_tv']);
@@ -72,7 +73,7 @@ if ($gpModuleId > 0) {
 // ------------------------------------------------------------------ tab and filters
 $gpTabs = array('posts', 'links', 'sites', 'clients', 'help');
 $gpStates = array(
-    'posts' => array('todo', 'gone', 'homedo', 'expired', 'soon', 'running', 'home', 'noagreed', 'noclient', 'closed', 'all'),
+    'posts' => array('todo', 'gone', 'dead', 'homedo', 'expired', 'soon', 'running', 'home', 'noagreed', 'noclient', 'closed', 'all'),
     'links' => array('new', 'marked', 'no', 'all'),
     'sites' => array('seen', 'ignored', 'all'),
 );
@@ -110,7 +111,7 @@ $gpList = $gpUrl . '&gp_tab=' . $gpTab . ($gpHasStates ? '&gp_state=' . $gpF['st
 $gpSortUrl = $gpList;
 $gpList .= '&gp_sort=' . $gpF['sort'];
 $gpHere = $gpList . '&gp_page=' . $gpF['page'];
-if (empty($_POST) && isset($gpColumns[$gpTab]) && !isset($_GET['gp_edit'])) {
+if (empty($_POST) && isset($gpColumns[$gpTab]) && !isset($_GET['gp_edit']) && !isset($_GET['gp_remove'])) {
     $gpNew = isset($_GET['gp_clear']) ? array() : $gpView;
     parse_str(ltrim($gpSections->query(), '&'), $gpNew['part']);
     $gpNew[$gpTab] = array_filter(array('gp_state' => $gpF['state'], 'gp_q' => $gpF['q'], 'gp_sort' => $gpF['sort']), 'strlen');
@@ -162,7 +163,7 @@ $gpHidden = function (array $more) use ($gpPlain) {
     foreach ($more + $q as $k => $v) { ?><input type="hidden" name="<?= gp_h($k) ?>" value="<?= gp_h($v) ?>" /><?php }
 };
 ob_start();
-include $gpPath . 'includes/' . ($gpEdit ? 'edit' : (in_array($gpTab, array('links', 'sites'), true) && !$gpScan ? 'first' : $gpTab)) . '.view.php';
+include $gpPath . 'includes/' . ($gpEdit ? 'edit' : (isset($_GET['gp_remove']) && $gpCanEdit ? 'remove' : (in_array($gpTab, array('links', 'sites'), true) && !$gpScan ? 'first' : $gpTab))) . '.view.php';
 $gpBody = ob_get_clean();
 
 return gp_page($modx, $gpLang, $gpBody, $gpMessages, $gpVersion, $gpUrl, $gpTab);
