@@ -1,0 +1,225 @@
+<?php
+/**
+ * GuestPostManager - helper functions
+ *
+ * @author  Nicola Lambathakis http://www.tattoocms.it/
+ * @license GPL
+ */
+if (!defined('IN_MANAGER_MODE') || IN_MANAGER_MODE !== true) {
+    die('<b>INCLUDE_ORDERING_ERROR</b><br /><br />Please use the EVO Content Manager instead of accessing this file directly.');
+}
+
+function gp_h($s)
+{
+    return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function gp_cfg($modx, $key, $default = '')
+{
+    if (method_exists($modx, 'getConfig')) {
+        $v = $modx->getConfig($key);
+        if ($v !== null && $v !== false) {
+            return $v;
+        }
+    }
+    return isset($modx->config[$key]) ? $modx->config[$key] : $default;
+}
+
+/**
+ * Language strings: english as base, the manager language over it.
+ * Evo 1.4 uses names (italian, francais-utf8), Evo 3 uses codes (it, fr).
+ */
+function gp_load_lang($dir, $language)
+{
+    $names = array(
+        'english' => 'en', 'italian' => 'it', 'german' => 'de', 'spanish' => 'es', 'francais' => 'fr',
+        'nederlands' => 'nl', 'russian' => 'ru', 'ukrainian' => 'uk',
+    );
+    $code = preg_replace('/-utf-?8$/', '', strtolower(trim((string)$language)));
+    if (isset($names[$code])) {
+        $code = $names[$code];
+    }
+    $lang = include $dir . 'en.php';
+    if ($code !== 'en' && preg_match('/^[a-z]{2}$/', $code) && is_file($dir . $code . '.php')) {
+        $lang = array_merge($lang, include $dir . $code . '.php');
+    }
+    return $lang;
+}
+
+/**
+ * Replaces {key} placeholders.
+ */
+function gp_ph($str, array $ph)
+{
+    foreach ($ph as $k => $v) {
+        $str = str_replace('{' . $k . '}', (string)$v, $str);
+    }
+    return $str;
+}
+
+function gp_random($bytes)
+{
+    return bin2hex(function_exists('random_bytes') ? random_bytes($bytes) : openssl_random_pseudo_bytes($bytes));
+}
+
+function gp_end_buffers()
+{
+    while (ob_get_level() > 0) {
+        @ob_end_clean();
+    }
+}
+
+function gp_redirect($url)
+{
+    gp_end_buffers();
+    header('Location: ' . $url);
+    exit;
+}
+
+/**
+ * Message box: array(type, html) with type alert|warning|success.
+ */
+function gp_message(array $m)
+{
+    return '<div class="gp-msg gp-msg-' . gp_h($m[0]) . '"><button type="button" class="gp-close" onclick="this.parentElement.style.display=\'none\';" aria-label="&times;">&times;</button>' . $m[1] . '</div>';
+}
+
+/**
+ * Full page of the module.
+ */
+function gp_page($modx, array $lang, $body, array $messages, $version, $url, $tab)
+{
+    $theme = preg_replace('/[^A-Za-z0-9_-]/', '', (string)gp_cfg($modx, 'manager_theme', 'default'));
+    $assets = (defined('MODX_SITE_URL') ? MODX_SITE_URL : '../') . 'assets/modules/guestpostmanager/';
+    $dir = dirname(__DIR__) . '/';
+    // the date of the files in the URL: an updated module is never served from the browser cache
+    $cssV = $version . '-' . @filemtime($dir . 'css/style.css');
+    $jsV = $version . '-' . @filemtime($dir . 'js/guestpostmanager.js');
+    // light / dark mode chosen in the manager: EVO_themeMode on Evo 3.x, MODX_themeMode on 1.4
+    $modes = array('', 'lightness', 'light', 'dark', 'darkness');
+    $mode = 0;
+    foreach (array('EVO_themeMode', 'MODX_themeMode') as $cookie) {
+        if (isset($_COOKIE[$cookie]) && (int)$_COOKIE[$cookie] > 0 && (int)$_COOKIE[$cookie] < count($modes)) {
+            $mode = (int)$_COOKIE[$cookie];
+            break;
+        }
+    }
+    if (!$mode) {
+        $mode = (int)gp_cfg($modx, 'manager_theme_mode', 3);
+    }
+    $class = isset($modes[$mode]) ? $modes[$mode] : '';
+
+    $out = '<!DOCTYPE html>
+<html class="' . gp_h($class) . '">
+<head>
+    <meta charset="UTF-8" />
+    <title>GuestPostManager</title>
+    <link rel="stylesheet" type="text/css" href="media/style/' . gp_h($theme) . '/style.css" />
+    <link rel="stylesheet" type="text/css" href="' . gp_h($assets . 'css/style.css?v=' . $cssV) . '" />
+    <script src="' . gp_h($assets . 'js/guestpostmanager.js?v=' . $jsV) . '" defer></script>
+</head>
+<body class="' . gp_h($class) . '">
+<h1><i class="fa fa-handshake-o"></i> GuestPostManager <small>' . gp_h($version) . '</small></h1>
+<div id="actions"><div class="btn-group">
+    <a class="btn btn-secondary" href="index.php?a=106"><i class="fa fa-times-circle"></i><span>' . gp_h($lang['close']) . '</span></a>
+</div></div>';
+    foreach ($messages as $m) {
+        $out .= gp_message($m);
+    }
+    // not the .tab-pane of the manager: its script would rebuild the tabs
+    $out .= '<div class="sectionBody gp"><nav class="gp-tabs">';
+    foreach (array('posts' => 'fa-handshake-o', 'links' => 'fa-search', 'sites' => 'fa-globe', 'clients' => 'fa-address-book-o', 'help' => 'fa-question-circle') as $t => $icon) {
+        $out .= '<a' . ($t === $tab ? ' class="gp-tab-on" aria-current="page"' : '') . ' href="' . gp_h($url . '&gp_tab=' . $t) . '"><i class="fa ' . $icon . '"></i> ' . gp_h($lang['tab_' . $t]) . '</a>';
+    }
+    $out .= '</nav>';
+    return $out . $body . '</div></body></html>';
+}
+
+/** only web addresses go into a link */
+function gp_web($url)
+{
+    return preg_match('~^https?://~i', $url) ? $url : '';
+}
+
+/**
+ * Address of the article on the site. The text fragment makes the browser scroll
+ * to the title of the product; unpublished pages open as a manager preview.
+ */
+function gp_page_url($docid, $published, $title = '')
+{
+    $title = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8')));
+    return MODX_SITE_URL . 'index.php?id=' . (int)$docid . ($published ? '' : '&z=manprev')
+        . ($title !== '' ? '#:~:text=' . str_replace('-', '%2D', rawurlencode($title)) : '');
+}
+
+/** heading of a column that can be sorted: first click, the other way, the usual order */
+function gp_sort_th($label, $col, $first, array $sort, $url, array $lang, $class = '')
+{
+    $on = $sort[0] === $col;
+    $next = !$on ? $col . '-' . $first : ($sort[1] === $first ? $col . '-' . ($first === 'asc' ? 'desc' : 'asc') : '');
+    return '<th' . ($class !== '' ? ' class="' . $class . '"' : '') . ($on ? ' aria-sort="' . ($sort[1] === 'asc' ? 'ascending' : 'descending') . '"' : '') . '><a class="gp-sort" data-sort="' . $col . '" href="' . gp_h($url . '&gp_sort=' . $next)
+        . '" title="' . gp_h($lang[$next === '' ? 'sort_off' : 'sort_by']) . '">' . gp_h($label) . ' <i class="fa fa-' . ($on ? 'sort-' . $sort[1] : 'sort') . '" aria-hidden="true"></i></a></th>';
+}
+
+/** a text ready to be searched: entities, tags, hard spaces and capitals do not matter */
+function gp_plain($text)
+{
+    $text = html_entity_decode(html_entity_decode((string)$text, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+    $clean = preg_replace(array('/<[^>]*>/u', '/[\x{00AD}\x{200B}-\x{200F}\x{2060}\x{FEFF}]+/u', '/[\s\x{00A0}\x{2000}-\x{200A}\x{202F}\x{3000}]+/u'), array('', '', ' '), $text);
+    return trim(mb_strtolower($clean === null ? $text : $clean, 'UTF-8'));
+}
+
+/** 2027-03-05 as 05/03/2027 */
+function gp_date($day)
+{
+    return preg_match('/^(\d{4})-(\d\d)-(\d\d)/', (string)$day, $m) ? $m[3] . '/' . $m[2] . '/' . $m[1] : '';
+}
+
+/** 36 months = 3 years */
+function gp_months($n, array $lang)
+{
+    $n = (int)$n;
+    if ($n < 0) {
+        return $lang['forever'];
+    }
+    if ($n && $n % 12 === 0) {
+        return gp_ph($lang[$n === 12 ? 'one_year' : 'n_years'], array('n' => $n / 12));
+    }
+    return gp_ph($lang[$n === 1 ? 'one_month' : 'n_months'], array('n' => $n));
+}
+
+/** rows of a list in the order chosen by the person; $value gives what to compare */
+function gp_sort(array $rows, $way, $value)
+{
+    $keys = array_map($value, $rows);
+    uksort($rows, function ($a, $b) use ($keys, $way) {
+        // rows without a value are always last
+        if (($keys[$a] === '') !== ($keys[$b] === '')) {
+            return $keys[$a] === '' ? 1 : -1;
+        }
+        $c = is_string($keys[$a]) ? strnatcmp($keys[$a], $keys[$b]) : $keys[$a] <=> $keys[$b];
+        return $c ? ($way === 'asc' ? $c : -$c) : $b <=> $a;
+    });
+    return $rows;
+}
+
+/** pages of a list */
+function gp_pages($pages, $page, $url)
+{
+    $out = '';
+    for ($i = 1; $i <= $pages && $pages > 1; $i++) {
+        if ($i > 2 && $i < $pages - 1 && abs($i - $page) > 3) {
+            $out .= substr($out, -3) === '…' ? '' : ' …';
+            continue;
+        }
+        $out .= '<a href="' . gp_h($url . '&gp_page=' . $i) . '"' . ($i === $page ? ' class="gp-page-on" aria-current="page"' : '') . '>' . $i . '</a>';
+    }
+    return $out === '' ? '' : '<nav class="gp-pages">' . $out . '</nav>';
+}
+
+/** type of a link, for the search engines */
+function gp_rel(array $link, array $lang)
+{
+    $k = $link['rel'] === '' ? 'normal' : 'marked';
+    return '<span class="gp-rel" title="' . gp_h($lang['rel_' . $k . '_t']) . '">' . gp_h($link['rel'] === '' ? $lang['rel_normal'] : $link['rel']) . '</span>';
+}
