@@ -23,7 +23,8 @@ sort($gpNames);
     <div class="gp-buttons"><a class="btn btn-primary" href="<?= gp_h($gpUrl . '&gp_tab=links') ?>"><i class="fa fa-search"></i> <?= gp_h($gpLang['none_go']) ?></a></div></div>
 <?php } else { ?>
 <div class="gp-card">
-    <nav class="gp-sum" aria-label="<?= gp_h($gpLang['f_state']) ?>"><?php foreach ($gpNumbers as $s => $n) { ?><a href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=' . $s) ?>" data-state="<?= $s ?>" title="<?= gp_h($gpLang['t_posts_' . $s]) ?>"<?= $s === $gpF['state'] ? ' class="gp-sum-on" aria-current="true"' : '' ?>><?= gp_h($gpLang['s_posts_' . $s]) ?> <b><?= $n ?></b><?php if ($n > 0 && in_array($s, array('gone', 'dead', 'expired', 'homedo'), true)) { ?><i class="gp-alert" aria-hidden="true"></i><?php } ?></a><?php } ?></nav>
+    <nav class="gp-sum" aria-label="<?= gp_h($gpLang['f_state']) ?>"><?php foreach ($gpNumbers as $s => $n) { ?><a href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=' . $s) ?>" data-state="<?= $s ?>" title="<?= gp_h($gpLang['t_posts_' . $s]) ?>"<?= $s === $gpF['state'] ? ' class="gp-sum-on" aria-current="true"' : '' ?>><?= gp_h($gpLang['s_posts_' . $s]) ?> <b><?= $n ?></b><?php if ($n > 0 && in_array($s, array('gone', 'dead', 'look', 'expired', 'homedo'), true)) { ?><i class="gp-alert<?= $s === 'look' ? ' gp-alert-look' : '' ?>" aria-hidden="true"></i><?php } ?></a><?php } ?></nav>
+    <?= gp_chosen('posts', $gpF['state'], $gpLang) ?>
     <form method="get" action="index.php" class="gp-filters gp-filters-7">
         <?php $gpHidden(array('gp_tab' => 'posts', 'gp_state' => $gpF['state'], 'gp_sort' => $gpF['sort'])); ?>
         <div class="gp-field gp-wide"><label for="gpQ"><?= gp_h($gpLang['f_search']) ?></label>
@@ -58,12 +59,7 @@ sort($gpNames);
         <input type="text" name="gp_value" id="gpValue" class="form-control" list="gpClients" aria-label="<?= gp_h($gpLang['bulk_value']) ?>" data-months="<?= gp_h($gpLang['ph_months']) ?>" data-client="<?= gp_h($gpLang['ph_client']) ?>" />
         <button class="btn btn-secondary" name="gp_do" id="gpBulkGo" value="set_client" data-sel disabled><?= gp_h($gpLang['apply']) ?></button>
     </div>
-    <div class="gp-export" id="gpExport" hidden>
-        <p class="gp-info"><?= gp_h($gpLang['export_t']) ?></p>
-        <?php $gpChosen = isset($gpOpt['export_' . $gpUser]) ? explode(' ', $gpOpt['export_' . $gpUser]) : GuestExport::defaults(); ?>
-        <div class="gp-cols"><?php foreach (GuestExport::columns($gpLang) as $k => $n) { ?><label><input type="checkbox" name="gp_cols[]" value="<?= $k ?>"<?= in_array($k, $gpChosen, true) ? ' checked' : '' ?> /> <?= gp_h($n) ?></label><?php } ?></div>
-        <div class="gp-buttons"><?php foreach (GuestExport::formats() as $k) { ?><button class="btn btn-secondary" name="gp_do" value="export_<?= $k ?>"><i class="fa fa-file-<?= $k === 'pdf' ? 'pdf' : ($k === 'xlsx' ? 'excel' : 'text') ?>-o"></i> <?= gp_h($gpLang['as_' . $k]) ?></button><?php } ?></div>
-    </div>
+    <?php $gpExCols = GuestExport::columns($gpLang); $gpChosen = isset($gpOpt['export_' . $gpUser]) ? explode(' ', $gpOpt['export_' . $gpUser]) : GuestExport::defaults(); include $gpPath . 'includes/export.php'; ?>
     <datalist id="gpClients"><?php $gpChoices = $gpClientTv ? GuestStore::choices($gpClientTv) : array(); foreach (count($gpChoices) ? array_keys($gpChoices) : $gpNames as $c) { ?><option value="<?= gp_h($c) ?>"></option><?php } ?></datalist>
     <?php } ?>
     <div class="table-responsive"><table class="gp-table" id="gpPosts">
@@ -81,11 +77,5 @@ sort($gpNames);
     <?= gp_pages($gpCount, $gpPage, $gpList) ?>
     <?php } ?>
 </form>
-<?php foreach ($gpCanEdit ? $gpRemove->recent() : array() as $when => $docs) { ?>
-<form method="post" action="<?= gp_h($gpHere) ?>" class="gp-card gp-undo">
-    <input type="hidden" name="gp_token" value="<?= gp_h($gpToken) ?>" /><input type="hidden" name="gp_when" value="<?= (int)$when ?>" />
-    <h3 class="gp-help-title"><?= gp_h(gp_ph($gpLang['undo_title'], array('date' => date('d/m/Y H:i', (int)$when)))) ?></h3>
-    <ul class="gp-hosts"><?php foreach (array_slice($docs, 0, 20, true) as $id => $t) { ?><li><a href="index.php?a=27&amp;id=<?= $id ?>" target="main"><?= gp_h($t) ?></a> <span class="gp-info">(<?= $id ?>)</span> <?php if (count($docs) > 1) { ?><button class="gp-link" name="gp_undo" value="<?= $id ?>"><?= gp_h($gpLang['undo_one']) ?></button><?php } ?></li><?php } ?></ul>
-    <div class="gp-buttons"><input type="hidden" name="gp_do" value="undo" /><button class="btn btn-sm btn-secondary" name="gp_undo" value="0"><i class="fa fa-undo"></i> <?= gp_h(gp_ph($gpLang['undo_all'], array('n' => count($docs)))) ?></button></div>
-</form><?php } ?>
+<?php include $gpPath . 'includes/undo.php'; ?>
 <?php } ?>

@@ -103,6 +103,10 @@ class GuestStore
         if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts_links') . " LIKE 'again'"))) {
             $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts_links') . ' ADD `again` int(11) NOT NULL DEFAULT 0');
         }
+        // since 0.6: answer of the check that a person looked at and found all right
+        if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts_links') . " LIKE 'fine'"))) {
+            $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts_links') . " ADD `fine` varchar(210) NOT NULL DEFAULT ''");
+        }
         // since 0.2: links taken away by the module
         if (!$this->installed('guestposts_undo')) {
             $this->modx->db->query('CREATE TABLE IF NOT EXISTS ' . $this->table('guestposts_undo') . " (

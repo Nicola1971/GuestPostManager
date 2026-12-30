@@ -1,4 +1,4 @@
-/* GuestPostManager 0.5.1 - look of AdvancedUserManager, categories, spacing and font sizes of MakeExtras */
+/* GuestPostManager 0.6.0 - look of AdvancedUserManager, categories, spacing and font sizes of MakeExtras */
 body {
     --gp-card: #fff; --gp-text: #2f3640; --gp-line: #e3e7ec; --gp-field: #fff; --gp-field-line: #ced4da;
     --gp-soft: #f3f6f9; --gp-accent: #0b6fc2; --gp-accent-soft: #e5f1fb; --gp-muted: #667080;
@@ -245,3 +245,12 @@ body > h1 small {margin-left: 6px; font-size: 12px;}
 .gp .gp-table tbody tr.gp-sub:hover {background: transparent;}
 .gp .gp-table tr.gp-sub > td {padding: 0 14px 14px; border-top: 0;}
 .gp .gp-sub .table-responsive {border-left: 3px solid var(--gp-accent); background: var(--gp-card);}
+.gp-alert-look {background: #f0a020;}
+/* what the chosen state means */
+.gp-chosen {margin: 20px 0 18px;}
+.gp-card .gp-chosen h2 {margin: 0 0 4px; font-size: 18px; line-height: 1.4;}
+.gp .gp-chosen p {margin: 0; font-size: 14px; line-height: 1.5; color: var(--gp-text);}
+/* links to take away, one by one */
+.gp .gp-choice {display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-weight: 400; cursor: pointer;}
+.gp .gp-choice input {margin: 0;}
+.gp .gp-choice:has(input:not(:checked)) + div {opacity: .45;}

@@ -26,6 +26,51 @@ class GuestExport
         return $out;
     }
 
+    /** columns of the tab "Find", one row for each link */
+    public static function linkColumns(array $lang)
+    {
+        return array('site' => $lang['h_site'], 'link' => $lang['x_link'], 'words' => $lang['x_words'], 'rel' => $lang['x_rel'], 'answer' => $lang['x_answer'], 'again' => $lang['s_links_again'],
+            'id' => $lang['x_id'], 'title' => $lang['x_title'], 'url' => $lang['x_url'], 'start' => $lang['x_start'], 'state' => $lang['x_state']);
+    }
+
+    public static function linkDefaults()
+    {
+        return array('site', 'link', 'words', 'rel', 'title', 'url', 'start');
+    }
+
+    private function linkCell(array $a, array $l, $k)
+    {
+        $L = $this->lang;
+        switch ($k) {
+            case 'site': return $l['host'];
+            case 'link': return $l['url'];
+            case 'words': return $l['label'];
+            case 'rel': return $l['rel'] === '' ? $L['rel_normal'] : $l['rel'];
+            case 'answer': return !(int)$l['checkedon'] ? '' : ($l['answer'] === 'ok' ? $L['yes'] : trim(html_entity_decode(strip_tags(gp_answer($l, $L)), ENT_QUOTES, 'UTF-8')));
+            case 'again': return array((int)$l['again'] ? date('Y-m-d', (int)$l['again']) : '');
+            case 'id': return $a['id'];
+            case 'title': return $a['title'];
+            case 'url': return gp_site_url($this->modx, $a['id']);
+            case 'start': return array($a['online']);
+        }
+        return $L['s_links_' . $a['state']] . ($a['published'] ? '' : ', ' . $L['unpublished']);
+    }
+
+    /** the links of the tab "Find"; $rows = array(article, link) */
+    public function sendLinks(array $rows, array $keys, $format, $name, array $lines)
+    {
+        $titles = array_intersect_key(self::linkColumns($this->lang), array_flip($keys));
+        $out = array();
+        foreach ($rows as $r) {
+            $row = array();
+            foreach (array_keys($titles) as $k) {
+                $row[] = $this->linkCell($r[0], $r[1], $k);
+            }
+            $out[] = $row;
+        }
+        $this->file(array_values($titles), $out, $format, $name, $lines);
+    }
+
     public static function defaults()
     {
         return array('title', 'url', 'client', 'links', 'start', 'until', 'home', 'state', 'invoice');
@@ -89,7 +134,11 @@ class GuestExport
             }
             $rows[] = $row;
         }
-        $titles = array_values($titles);
+        $this->file(array_values($titles), $rows, $format, $name, $lines);
+    }
+
+    private function file(array $titles, array $rows, $format, $name, array $lines)
+    {
         $text = function ($v) { return is_array($v) ? gp_date($v[0]) : (string)$v; };
         if ($format === 'xlsx') {
             $file = self::xlsx($titles, $rows);

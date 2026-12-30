@@ -1,6 +1,6 @@
 <?php
 /**
- * GuestPostManager 0.5.1 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
+ * GuestPostManager 0.6.0 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
  *
  * Included by the module code (install/assets/modules/GuestPostManager.tpl)
  * inside evalModule(): the module properties are local variables.
@@ -20,7 +20,7 @@ foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections', 'Guest
     require_once $gpPath . 'classes/' . $gpClass . '.php';
 }
 
-$gpVersion = '0.5.1';
+$gpVersion = '0.6.0';
 $gpModuleId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $gpLang = gp_load_lang($gpPath . 'lang/', gp_cfg($modx, 'manager_language', 'english'));
 $gpUrl = 'index.php?a=112&id=' . $gpModuleId;
@@ -61,8 +61,8 @@ if ($gpModuleId > 0) {
 // ------------------------------------------------------------------ tab and filters
 $gpTabs = array('posts', 'links', 'sites', 'clients', 'help');
 $gpStates = array(
-    'posts' => array('all', 'todo', 'gone', 'dead', 'again', 'homedo', 'expired', 'soon', 'running', 'home', 'noclient', 'closed', 'mention'),
-    'links' => array('new', 'marked', 'no', 'all'),
+    'posts' => array('all', 'todo', 'gone', 'dead', 'look', 'again', 'homedo', 'expired', 'soon', 'running', 'home', 'noclient', 'closed', 'mention'),
+    'links' => array('all', 'new', 'marked', 'no', 'again'),
     'sites' => array('seen', 'ignored', 'all'),
 );
 if ($gpCfg['dofollow']) {
@@ -88,7 +88,7 @@ if (empty($_POST) && !count(array_diff($gpAsked, array('gp_tab', 'gp_sec', 'gp_y
 }
 $gpHasStates = isset($gpStates[$gpTab]);
 $gpF = array(
-    'state' => $gpHasStates ? (in_array($gpGet('gp_state'), $gpStates[$gpTab], true) ? $gpGet('gp_state') : (isset($_GET['gp_clear']) ? 'all' : ($gpTab === 'posts' ? 'todo' : $gpStates[$gpTab][0]))) : '', // without filters = all
+    'state' => $gpHasStates ? (in_array($gpGet('gp_state'), $gpStates[$gpTab], true) ? $gpGet('gp_state') : (isset($_GET['gp_clear']) ? 'all' : ($gpTab === 'posts' ? 'todo' : ($gpTab === 'links' ? 'new' : $gpStates[$gpTab][0])))) : '', // without filters = all
     'q' => mb_substr($gpGet('gp_q'), 0, 200, 'UTF-8'),
     'sort' => isset($gpColumns[$gpTab]) && preg_match('/^(' . $gpColumns[$gpTab] . ')-(asc|desc)$/', $gpGet('gp_sort')) ? $gpGet('gp_sort') : '',
     'page' => max(1, (int)$gpGet('gp_page', '1')),

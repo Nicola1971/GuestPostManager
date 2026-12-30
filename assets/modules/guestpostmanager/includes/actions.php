@@ -46,6 +46,9 @@ if ($gpDo === 'scan') {
         $done[$r]++;
         if ($gpDo !== 'unmark' && in_array($r, array('ok', 'same'), true)) {
             $gpPosts->save($d, array('state' => ''), $gpUser);
+        } elseif ($gpDo === 'unmark' && $r === 'ok') {
+            // it goes with the others set aside in "Find", not among the ones to look at
+            $gpPosts->save($d, array('state' => 'no'), $gpUser);
         }
     }
     $changed = $done['ok'] > 0;
@@ -106,6 +109,25 @@ if ($gpDo === 'scan') {
     } elseif (!$done && !count($msg)) {
         $msg[] = array('alert', gp_h($gpLang['nothing_changed']));
     }
+} elseif ($gpTab === 'links' && preg_match('/^export_(xlsx|csv|pdf)$/', $gpDo, $m) && in_array($m[1], GuestExport::formats(), true)) {
+    require_once $gpPath . 'classes/GuestPdf.php';
+    @set_time_limit(300);
+    include $gpPath . 'includes/found.php';
+    $gpKeys = array_values(array_intersect(array_keys(GuestExport::linkColumns($gpLang)), (array)(isset($_POST['gp_cols']) ? $_POST['gp_cols'] : array())));
+    $gpRows = array();
+    foreach (count($gpDocs) ? array_intersect_key($gpShown, array_flip($gpDocs)) : $gpShown as $a) {
+        // looking for one site, or for the links to check again, the other links of the article are left out
+        $some = array_filter($a['links'], function ($l) use ($gpSite, $gpF) { return ($gpSite === '' || GuestLinks::inList($l['host'], array($gpSite => true))) && ($gpF['state'] !== 'again' || (int)$l['again']); });
+        foreach (count($some) ? $some : $a['links'] as $l) {
+            $gpRows[] = array($a, $l);
+        }
+    }
+    if (count($gpRows) && count($gpKeys)) {
+        $gpStore->saveOptions(array('exportlinks_' . $gpUser => implode(' ', $gpKeys)));
+        $gpExport = new GuestExport($modx, $gpLang);
+        $gpExport->sendLinks($gpRows, $gpKeys, $m[1], $gpF['q'] !== '' ? 'Links ' . $gpF['q'] : 'Links', array_values(array_filter(array($gpLang['s_links_' . $gpF['state']] . ': ' . count(array_unique(array_map(function ($r) { return $r[0]['id']; }, $gpRows))), $gpSections->text($gpLang), $gpF['q'] !== '' ? $gpLang['f_search'] . ': ' . $gpF['q'] : ''), 'strlen')));
+    }
+    $msg[] = array('alert', gp_h($gpLang[count($gpRows) ? 'export_nocols' : 'nothing']));
 } elseif (preg_match('/^(export|client)_(xlsx|csv|pdf)$/', $gpDo, $m) && in_array($m[2], GuestExport::formats(), true)) {
     require_once $gpPath . 'classes/GuestPdf.php';
     @set_time_limit(300);
@@ -136,8 +158,15 @@ if ($gpDo === 'scan') {
     $msg[] = array('alert', gp_h($gpLang[count($gpRows) ? 'export_nocols' : 'nothing']));
 } elseif ($gpDo === 'check') {
     // a few addresses at a time; the page asks again until nothing is left
+    if ($gpTab === 'links') {
+        // the articles of the list, which are not guest posts
+        include $gpPath . 'includes/found.php';
+        $gpItems = in_array($gpF['state'], array('no', 'again'), true) ? array_map(function ($a) { return array('closed' => false, 'deleted' => false, 'paid' => $a['links']); }, $gpShown) : array();
+    } else {
+        $gpItems = $gpPosts->all();
+    }
     $since = $gpNumber($gpPost('gp_since'), 0, 999999) === null ? min((int)$gpPost('gp_since'), time()) : time();
-    list($urls, $left) = GuestCheck::next($gpPosts->all(), $since);
+    list($urls, $left) = GuestCheck::next($gpItems, $since);
     if (count($urls)) {
         // the other pages of the manager must not wait
         session_write_close();
@@ -151,8 +180,13 @@ if ($gpDo === 'scan') {
     exit;
 } elseif ($gpDo === 'remove') {
     // first the preview, nothing changes yet
-    $_SESSION['guestpostmanager_remove'] = $gpDocs;
+    $_SESSION['guestpostmanager_remove'] = array('docs' => $gpDocs, 'link' => 0);
     $gpBack .= count($gpDocs) ? '&gp_remove=1' : '';
+} elseif ($gpTab === 'links' && preg_match('/^remove:(\d+):(\d+)$/', $gpDo, $m)) {
+    // only one link of an article
+    $gpOne = $gpStore->visible(array($m[1]));
+    $_SESSION['guestpostmanager_remove'] = array('docs' => $gpOne, 'link' => (int)$m[2]);
+    $gpBack .= count($gpOne) ? '&gp_remove=1' : '';
 } elseif ($gpDo === 'remove_do') {
     @set_time_limit(300);
     unset($_SESSION['guestpostmanager_remove']);
@@ -162,12 +196,18 @@ if ($gpDo === 'scan') {
             $hashes[(int)$d] = $h;
         }
     }
-    $r = $gpRemove->run($hashes, $gpPosts->all(), $gpUser);
+    $picks = array();
+    foreach (isset($_POST['gp_pick']) && is_array($_POST['gp_pick']) ? $_POST['gp_pick'] : array() as $d => $some) {
+        $picks[(int)$d] = array_filter((array)$some, 'is_string');
+    }
+    $r = $gpRemove->run(array_intersect_key($hashes, array_flip($gpStore->visible(array_keys($hashes)))), $picks, $gpUser);
     $changed = $r[1] > 0;
     if ($r[1]) {
         $msg[] = array('success', gp_h(gp_ph($gpLang['done_remove'], array('n' => $r[0], 'docs' => $r[1]))));
     }
-    if ($r[2] + $r[3] || !$r[1]) {
+    if (!array_sum($r)) {
+        $msg[] = array('alert', gp_h($gpLang['nothing_changed']));
+    } elseif ($r[2] + $r[3]) {
         $msg[] = array('alert', gp_h(gp_ph($gpLang['rm_changed'], array('n' => $r[2] + $r[3]))));
     }
 } elseif ($gpDo === 'undo') {
@@ -190,9 +230,13 @@ if ($gpDo === 'scan') {
     } else {
         $msg[] = array('alert', gp_h($gpLang['not_marked']));
     }
-} elseif (preg_match('/^(again|checked):(\d+):(\d+)$/', $gpDo, $m)) {
+} elseif (preg_match('/^(again|checked|fine):(\d+):(\d+)$/', $gpDo, $m)) {
     if (count($gpStore->visible(array($m[2])))) {
-        $gpLinks->again((int)$m[2], (int)$m[3], $m[1] === 'again');
+        if ($m[1] === 'fine') {
+            $gpLinks->fine((int)$m[2], (int)$m[3]);
+        } else {
+            $gpLinks->again((int)$m[2], (int)$m[3], $m[1] === 'again');
+        }
         // back to the same line of the list
         $gpBack .= '#gpLink' . (int)$m[3];
     }

@@ -1,53 +1,6 @@
 <?php if (!defined('IN_MANAGER_MODE') || IN_MANAGER_MODE !== true) { die('No direct access'); }
 // articles with links to other sites, to find the guest posts that are not marked
-$gpMarked = $gpPosts->marked();
-$gpAgreed = $gpPosts->agreements();
-$gpByDoc = array_filter(array_map(function ($list) {
-    return array_values(array_filter($list, function ($l) { return $l['present'] && !$l['ignored']; }));
-}, $gpLinks->byArticle()));
-$gpUsed = array();
-foreach ($gpByDoc as $list) {
-    foreach (array_unique(array_column($list, 'host')) as $h) {
-        $gpUsed[$h] = (isset($gpUsed[$h]) ? $gpUsed[$h] : 0) + 1;
-    }
-}
-$gpArts = array();
-foreach (array_chunk(array_keys($gpByDoc), 500) as $some) {
-    foreach ($gpStore->rows('SELECT c.id, c.pagetitle, c.published, c.publishedon, c.createdon FROM ' . $gpStore->table('site_content') . ' c WHERE c.deleted=0 AND c.id IN (' . implode(',', $some) . ')' . $gpStore->access()) as $r) {
-        $id = (int)$r['id'];
-        $on = (int)$r['publishedon'] ?: (int)$r['createdon'];
-        $gpArts[$id] = array('id' => $id, 'title' => trim((string)$r['pagetitle']), 'published' => (bool)(int)$r['published'], 'online' => $on > 86400 ? date('Y-m-d', $on) : '', 'links' => $gpByDoc[$id],
-            'state' => isset($gpMarked[$id]) ? 'marked' : (isset($gpAgreed[$id]) && $gpAgreed[$id]['state'] === 'no' ? 'no' : 'new'));
-    }
-}
-$gpSections->load(array_keys($gpArts));
-$gpSecItems = array_map(function ($a) { return array(1, $a['state'] === 'new' ? 1 : 0); }, $gpArts);
-$gpPart = array_filter($gpArts, function ($a) use ($gpSections) { return $gpSections->has($a['id']); });
-$gpWords = gp_plain($gpF['q']);
-// the name of a site finds its links, also with www, http or in a subdomain, but not other names that contain it
-$gpSite = gp_site($gpF['q']);
-$gpSite = isset($gpUsed[$gpSite]) ? $gpSite : '';
-$gpHas = function ($a) use ($gpWords, $gpSite) {
-    if ($gpSite !== '') {
-        foreach ($a['links'] as $l) {
-            if (GuestLinks::inList($l['host'], array($gpSite => true))) {
-                return true;
-            }
-        }
-        return strpos(gp_plain($a['title'] . "\n" . implode("\n", array_column($a['links'], 'label'))), $gpWords) !== false;
-    }
-    return $gpWords === '' || $gpWords === (string)$a['id'] || strpos(gp_plain($a['title'] . "\n" . implode("\n", array_column($a['links'], 'url')) . "\n" . implode("\n", array_column($a['links'], 'label'))), $gpWords) !== false;
-};
-$gpIs = function ($a, $s) { return $s === 'all' || $a['state'] === $s; };
-$gpFound = array_filter($gpPart, $gpHas);
-$gpShown = gp_sort(array_filter($gpFound, function ($a) use ($gpIs, $gpF) { return $gpIs($a, $gpF['state']); }), $gpSort[1] ?: 'desc', function ($a) use ($gpSort) {
-    switch ($gpSort[0]) {
-        case 'title': return gp_plain($a['title']);
-        case 'online': return $a['online'];
-        case 'links': return count($a['links']);
-    }
-    return $a['id'];
-});
+include $gpPath . 'includes/found.php';
 $gpTotal = count($gpShown);
 $gpCount = max(1, (int)ceil($gpTotal / $gpPer));
 $gpPage = min($gpF['page'], $gpCount);
@@ -62,16 +15,19 @@ $gpKinds = $gpPosts->kinds();
     </form><?php } ?>
 </div>
 <div class="gp-card">
-    <form method="get" action="index.php" class="gp-filters gp-filters-6">
-        <?php $gpHidden(array('gp_tab' => 'links', 'gp_sort' => $gpF['sort'])); ?>
-        <div class="gp-field gp-wide"><label for="gpState"><?= gp_h($gpLang['f_state']) ?></label>
-            <select id="gpState" name="gp_state" class="form-control" onchange="this.form.submit()"><?php foreach ($gpStates['links'] as $s) { ?><option value="<?= $s ?>"<?= $s === $gpF['state'] ? ' selected' : '' ?>><?= gp_h($gpLang['s_links_' . $s]) ?> (<?= count(array_filter($gpPart, function ($a) use ($gpIs, $s) { return $gpIs($a, $s); })) ?>)</option><?php } ?></select></div>
+    <nav class="gp-sum" aria-label="<?= gp_h($gpLang['f_state']) ?>"><?php foreach ($gpStates['links'] as $s) { ?><a href="<?= gp_h($gpUrl . '&gp_tab=links&gp_state=' . $s) ?>" data-state="<?= $s ?>" title="<?= gp_h($gpLang['t_links_' . $s]) ?>"<?= $s === $gpF['state'] ? ' class="gp-sum-on" aria-current="true"' : '' ?>><?= gp_h($gpLang['s_links_' . $s]) ?> <b><?= count(array_filter($gpPart, function ($a) use ($gpIs, $s) { return $gpIs($a, $s); })) ?></b></a><?php } ?></nav>
+    <?= gp_chosen('links', $gpF['state'], $gpLang) ?>
+    <form method="get" action="index.php" class="gp-filters gp-filters-7">
+        <?php $gpHidden(array('gp_tab' => 'links', 'gp_state' => $gpF['state'], 'gp_sort' => $gpF['sort'])); ?>
         <div class="gp-field gp-wide"><label for="gpQ"><?= gp_h($gpLang['f_search']) ?></label>
             <input type="search" id="gpQ" name="gp_q" class="form-control" value="<?= gp_h($gpF['q']) ?>" placeholder="<?= gp_h($gpLang['ph_links']) ?>" /></div>
         <div class="gp-field"><span class="gp-label">&nbsp;</span><button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> <?= gp_h($gpLang['search']) ?></button></div>
 <?php include $gpPath . 'includes/section.php'; ?>
     </form>
-    <div class="gp-resetline"><?= $gpOnLine() ?></div>
+    <div class="gp-resetline"><?= $gpOnLine() ?>
+        <?php if ($gpCanEdit && $gpTotal && in_array($gpF['state'], array('no', 'again'), true) && GuestCheck::ready()) { $gpLast = 0; foreach ($gpShown as $a) { foreach ($a['links'] as $l) { $gpLast = max($gpLast, (int)$l['checkedon']); } } ?>
+        <span class="gp-info gp-checkline" id="gpCheckText" data-run="<?= gp_h($gpLang['check_run']) ?>" data-end="<?= gp_h($gpLang['check_end']) ?>" data-net="<?= gp_h($gpLang['check_net']) ?>" aria-live="polite"><?= gp_h($gpLast ? gp_ph($gpLang['check_last'], array('date' => date('d/m/Y H:i', $gpLast))) : $gpLang['check_never']) ?></span>
+        <button type="button" class="btn btn-sm btn-secondary" id="gpCheck" data-url="<?= gp_h($gpHere) ?>" data-token="<?= gp_h($gpToken) ?>" data-now="<?= time() ?>" title="<?= gp_h($gpLang['check_list_t']) ?>"><i class="fa fa-heartbeat"></i> <?= gp_h($gpLang['check']) ?></button><?php } ?></div>
 </div>
 <form method="post" action="<?= gp_h($gpHere) ?>" class="gp-card" id="gpForm">
     <input type="hidden" name="gp_token" value="<?= gp_h($gpToken) ?>" />
@@ -85,8 +41,11 @@ $gpKinds = $gpPosts->kinds();
         <?php if (isset($gpKinds['list'])) { ?><button class="btn btn-secondary" name="gp_do" value="mark_list" data-sel disabled title="<?= gp_h(gp_ph($gpLang['a_mark_t'], array('tv' => $gpCfg['mark_tv'], 'value' => $gpKinds['list']))) ?>"><i class="fa fa-tags"></i> <?= gp_h($gpLang['a_mark_list']) ?></button><?php } ?>
         <?php if ($gpF['state'] !== 'no') { ?><button class="btn btn-secondary" name="gp_do" value="no" data-sel disabled title="<?= gp_h($gpLang['a_no_t']) ?>"><i class="fa fa-ban"></i> <?= gp_h($gpLang['a_no']) ?></button><?php }
         if ($gpF['state'] === 'no' || $gpF['state'] === 'all') { ?><button class="btn btn-secondary" name="gp_do" value="maybe" data-sel disabled><i class="fa fa-undo"></i> <?= gp_h($gpLang['a_maybe']) ?></button><?php } ?>
+        <button class="btn btn-secondary" name="gp_do" value="remove" data-sel disabled title="<?= gp_h($gpLang['a_remove_links_t']) ?>"><i class="fa fa-chain-broken"></i> <?= gp_h($gpLang['a_remove']) ?></button>
+        <button type="button" class="btn btn-secondary" id="gpExportOpen" aria-expanded="false" aria-controls="gpExport"><i class="fa fa-download"></i> <?= gp_h($gpLang['export']) ?></button>
         <span class="gp-right"><span id="gpShown"><?= gp_h($gpLang['shown']) ?>: <b><?= $gpTotal ?></b> / <?= count($gpPart) ?></span></span>
-    </div><?php } ?>
+    </div>
+    <?php $gpExCols = GuestExport::linkColumns($gpLang); $gpChosen = isset($gpOpt['exportlinks_' . $gpUser]) ? explode(' ', $gpOpt['exportlinks_' . $gpUser]) : GuestExport::linkDefaults(); include $gpPath . 'includes/export.php'; } ?>
     <div class="table-responsive"><table class="gp-table" id="gpArticles">
     <thead><tr><?php if ($gpCanEdit) { ?><th class="gp-c"></th><?php }
         echo gp_sort_th('ID', 'id', 'desc', $gpSort, $gpSortUrl, $gpLang, 'gp-id') . gp_sort_th($gpLang['h_article'], 'title', 'asc', $gpSort, $gpSortUrl, $gpLang)
@@ -99,9 +58,9 @@ $gpKinds = $gpPosts->kinds();
                 <?php if ($a['state'] !== 'new') { ?><span class="gp-badge gp-ok"><?= gp_h($a['state'] === 'no' ? $gpLang['s_links_no'] : implode(', ', array_map(function ($k) use ($gpLang) { return $gpLang['kind_' . $k]; }, $gpMarked[$a['id']]))) ?></span><?php } ?></td>
             <td class="gp-date"><?= gp_date($a['online']) ?></td>
             <td><ul class="gp-hosts"><?php foreach ($a['links'] as $i => $l) { if ($i === 6) { ?></ul><details><summary><?= gp_h(gp_ph($gpLang['more'], array('n' => count($a['links']) - 6))) ?></summary><ul class="gp-hosts"><?php } ?>
-                <li><a href="<?= gp_h(preg_replace('~^//~', 'https://', $l['url'])) ?>" target="_blank" rel="noopener noreferrer" title="<?= gp_h($l['url']) ?>"><?= gp_h($l['host']) ?></a> <?= gp_rel($l, $gpLang) ?> <span class="gp-info" title="<?= gp_h($gpLang['used_t']) ?>"><?= gp_h(gp_ph($gpLang[$gpUsed[$l['host']] === 1 ? 'used_one' : 'used'], array('n' => $gpUsed[$l['host']]))) ?></span>
+                <li id="gpLink<?= $l['id'] ?>"><a href="<?= gp_h(preg_replace('~^//~', 'https://', $l['url'])) ?>" target="_blank" rel="noopener noreferrer" title="<?= gp_h($l['url']) ?>"><?= gp_h($l['host']) ?></a> <?= gp_rel($l, $gpLang) . ' ' . gp_answer($l, $gpLang) ?> <span class="gp-info" title="<?= gp_h($gpLang['used_t']) ?>"><?= gp_h(gp_ph($gpLang[$gpUsed[$l['host']] === 1 ? 'used_one' : 'used'], array('n' => $gpUsed[$l['host']]))) ?></span>
                     <?php if ($gpCanEdit) { ?><button type="button" class="gp-link" data-ignore="<?= gp_h($l['host']) ?>" title="<?= gp_h($gpLang['a_ignore_t']) ?>"><?= gp_h($gpLang['a_ignore']) ?></button><?php } ?>
-                    <small><?= gp_h($l['label'] !== '' ? $l['label'] : $gpLang['nolabel']) ?></small></li><?php } ?></ul><?= count($a['links']) > 6 ? '</details>' : '' ?></td>
+                    <small><?= gp_h($l['label'] !== '' ? $l['label'] : $gpLang['nolabel']) ?></small><?= gp_again($l, $a['id'], $gpCanEdit, 'gpForm', $gpLang) ?><?php if ($gpCanEdit) { ?> <button class="gp-link" name="gp_do" value="remove:<?= $a['id'] ?>:<?= $l['id'] ?>" title="<?= gp_h($gpLang['rm_one_t']) ?>"><?= gp_h($gpLang['rm_one']) ?></button><?php } ?></li><?php } ?></ul><?= count($a['links']) > 6 ? '</details>' : '' ?></td>
             <td class="gp-actions">
                 <a class="btn btn-sm btn-secondary" href="<?= gp_h(gp_page_url($a['id'], $a['published'], $a['links'][0]['label'])) ?>" target="_blank" rel="noopener"><i class="fa fa-eye"></i> <?= gp_h($gpLang['page']) ?></a>
                 <?php if ($gpCanEdit && $a['state'] === 'marked') { ?><a class="btn btn-sm btn-primary" href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=all&gp_edit=' . $a['id']) ?>"><i class="fa fa-pencil"></i> <?= gp_h($gpLang['agreement']) ?></a><?php }
@@ -113,3 +72,4 @@ $gpKinds = $gpPosts->kinds();
     <?= gp_pages($gpCount, $gpPage, $gpList) ?>
     <?php } ?>
 </form>
+<?php include $gpPath . 'includes/undo.php'; ?>

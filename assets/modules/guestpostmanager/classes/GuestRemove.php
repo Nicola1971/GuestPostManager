@@ -1,6 +1,6 @@
 <?php
 /**
- * GuestRemove - takes the links of the client out of the articles
+ * GuestRemove - takes links out of the articles
  *
  * The words, or the picture, stay. First a preview, then the change; the old
  * text is kept, so every change can be undone.
@@ -12,6 +12,8 @@ class GuestRemove
 {
     /** articles changed in one go */
     const MAX = 100;
+    /** and links offered: PHP refuses forms with more than 1000 fields */
+    const MAX_LINKS = 400;
 
     private $modx;
     private $store;
@@ -45,7 +47,7 @@ class GuestRemove
             $id = GuestLinks::attr($m[2][0], 'id') ?: GuestLinks::attr($m[2][0], 'name');
             $keep = $id !== '' ? '<a id="' . htmlspecialchars($id, ENT_QUOTES, 'UTF-8', false) . '">' . $m[3][0] . '</a>' : $m[3][0];
             $from = max(0, $m[0][1] - 80);
-            $items[] = array('old' => $all, 'new' => $keep, 'at' => $m[0][1], 'before' => mb_strcut($html, $from, $m[0][1] - $from, 'UTF-8'), 'after' => mb_strcut($html, $m[0][1] + strlen($all), 80, 'UTF-8'));
+            $items[] = array('url' => GuestLinks::attr($m[2][0], 'href'), 'old' => $all, 'new' => $keep, 'at' => $m[0][1], 'before' => mb_strcut($html, $from, $m[0][1] - $from, 'UTF-8'), 'after' => mb_strcut($html, $m[0][1] + strlen($all), 80, 'UTF-8'));
             return $keep;
         }, $html, -1, $n, PREG_OFFSET_CAPTURE);
         if ($new === null) {
@@ -68,58 +70,94 @@ class GuestRemove
         return count($r) ? (string)$r[0]['content'] : null;
     }
 
-    /** what would change: array(docs, skipped: docid => reason, more) */
-    public function plan(array $ids, array $posts)
+    /** the links of the client that are in the text: docid => addresses */
+    public static function ofClient(array $ids, array $posts)
     {
-        $out = array('docs' => array(), 'skipped' => array(), 'more' => max(0, count($ids) - self::MAX));
-        foreach (array_slice($ids, 0, self::MAX) as $id) {
-            if (!isset($posts[$id])) {
-                continue;
-            }
-            $p = $posts[$id];
-            $urls = array_column(array_filter($p['paid'], function ($l) { return $l['present']; }), 'url');
-            $old = $this->text($id);
-            list($new, $items) = self::unlink($old, $urls);
-            if ($p['deleted'] || !count($items)) {
-                $out['skipped'][$id] = 'rm_none';
-            } elseif ($this->modx->elementIsLocked(7, $id, true)) {
-                $out['skipped'][$id] = 'rm_locked';
-            } else {
-                $out['docs'][$id] = array('items' => $items, 'old' => $old, 'new' => $new, 'hash' => sha1($old . "\n" . implode("\n", $urls)));
+        $out = array();
+        foreach ($ids as $id) {
+            if (isset($posts[$id])) {
+                $out[$id] = $posts[$id]['deleted'] ? array() : array_column(array_filter($posts[$id]['paid'], function ($l) { return $l['present']; }), 'url');
             }
         }
         return $out;
     }
 
-    /** does what the preview showed; $hashes: docid => hash. Returns array(links, articles, changed in the meantime, not saved) */
-    public function run(array $hashes, array $posts, $user)
+    /** what would change; $urls: docid => addresses to take out. Returns array(docs, skipped: docid => reason, more) */
+    public function plan(array $urls)
+    {
+        $out = array('docs' => array(), 'skipped' => array(), 'more' => 0);
+        $links = $n = 0;
+        foreach ($urls as $id => $some) {
+            if ($n >= self::MAX || ($n && $links + count($some) > self::MAX_LINKS)) {
+                $out['more'] = count($urls) - $n;
+                break;
+            }
+            $n++;
+            $links += count($some);
+            $old = $this->text($id);
+            list($new, $items) = self::unlink($old, $some);
+            if (!count($items)) {
+                $out['skipped'][$id] = 'rm_none';
+            } elseif ($this->modx->elementIsLocked(7, $id, true)) {
+                $out['skipped'][$id] = 'rm_locked';
+            } else {
+                $out['docs'][$id] = array('items' => $items, 'old' => $old, 'new' => $new, 'hash' => sha1($old));
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * does what the preview showed; $hashes: docid => hash of the text, $picks: docid => sha1 of the addresses to take out
+     * Returns array(links, articles, changed in the meantime, not saved)
+     */
+    public function run(array $hashes, array $picks, $user)
     {
         $res = array(0, 0, 0, 0);
-        $plan = $this->plan(array_map('intval', array_keys($hashes)), $posts);
+        $marked = $this->posts->marked();
+        $agreed = $this->posts->agreements();
+        $had = $this->links->byArticle(array_keys($hashes));
+        $urls = array();
+        foreach ($hashes as $id => $hash) {
+            $some = isset($picks[$id]) ? $picks[$id] : array();
+            if (count($some)) {
+                $urls[$id] = array_column(array_filter(isset($had[$id]) ? $had[$id] : array(), function ($l) use ($some) { return $l['present'] && in_array(sha1($l['url']), $some, true); }), 'url');
+            }
+        }
+        $plan = $this->plan($urls);
         $r = $this->store->rows('SELECT MAX(createdon) AS t FROM ' . $this->table());
         // the same time for all the articles of one change: it is its name
         $when = max(time(), (int)$r[0]['t'] + 1);
-        foreach ($hashes as $id => $hash) {
+        foreach ($urls as $id => $some) {
             $d = isset($plan['docs'][$id]) ? $plan['docs'][$id] : null;
-            if (!$d || $d['hash'] !== $hash) {
+            if (!$d || $d['hash'] !== $hashes[$id]) {
                 $res[2]++;
                 continue;
             }
             $items = array_map(function ($i) {
                 return array_map('base64_encode', array('old' => $i['old'], 'new' => $i['new'], 'pre' => $i['pre'], 'post' => $i['post']));
             }, $d['items']);
-            // the old text is saved first, in base64: no charset of the table can change it
+            $closed = isset($agreed[$id]) && $agreed[$id]['state'] === 'closed';
+            $paid = isset($marked[$id]) && count(array_intersect($some, array_column(GuestLinks::paid($had[$id]), 'url')));
+            // the old text is saved first, in base64: no charset of the table can change it. Until the agreement is closed here, the undo must not open it
             $this->modx->db->query('INSERT INTO ' . $this->table() . ' SET docid=' . (int)$id . ", items='" . base64_encode((string)json_encode($items)) . "', content='" . base64_encode($d['old']) . "', newhash='" . sha1($d['new'])
-                . "', closed=" . ($posts[$id]['closed'] ? 1 : 0) . ', createdon=' . $when . ', createdby=' . (int)$user . ', undone=1');
+                . "', closed=1, createdon=" . $when . ', createdby=' . (int)$user . ', undone=1');
             $saved = $this->store->rows('SELECT id, content FROM ' . $this->table() . ' WHERE docid=' . (int)$id . ' AND createdon=' . $when);
             if (!count($saved) || base64_decode($saved[0]['content']) !== $d['old'] || !$this->write($id, $d['old'], $d['new'])) {
                 $res[3]++;
                 continue;
             }
-            $this->modx->db->query('UPDATE ' . $this->table() . ' SET undone=0 WHERE id=' . (int)$saved[0]['id']);
-            $this->links->refresh(array($id));
-            // without the link nothing is left to keep
-            $this->posts->save($id, array('state' => 'closed'), $user);
+            $this->links->reread($id, isset($marked[$id]));
+            $close = false;
+            if ($paid && !$closed) {
+                // without any link of the client nothing is left to keep
+                $now = $this->links->byArticle(array($id));
+                $close = !count(array_filter(GuestLinks::paid(isset($now[$id]) ? $now[$id] : array()), function ($l) { return $l['present']; }));
+            }
+            if ($close) {
+                $this->posts->save($id, array('state' => 'closed'), $user);
+            }
+            $this->modx->db->query('UPDATE ' . $this->table() . ' SET undone=0, closed=' . ($close ? 0 : 1) . ' WHERE id=' . (int)$saved[0]['id']);
             $res[0] += count($items);
             $res[1]++;
         }
@@ -153,6 +191,7 @@ class GuestRemove
     public function undo($when, $docid, $user)
     {
         $res = array(0, 0, 0);
+        $marked = $this->posts->marked();
         foreach ($this->store->rows('SELECT u.* FROM ' . $this->table() . ' u INNER JOIN ' . $this->store->table('site_content') . ' c ON c.id=u.docid WHERE u.undone=0 AND c.deleted=0 AND u.createdon=' . (int)$when . ($docid ? ' AND u.docid=' . (int)$docid : '') . $this->store->access()) as $u) {
             $now = $this->modx->elementIsLocked(7, $u['docid'], true) ? null : $this->text($u['docid']);
             $new = $now;
@@ -184,7 +223,8 @@ class GuestRemove
                 continue;
             }
             $this->modx->db->query('UPDATE ' . $this->table() . ' SET undone=' . time() . ' WHERE id=' . (int)$u['id']);
-            $this->links->refresh(array($u['docid']));
+            $this->links->reread($u['docid'], isset($marked[(int)$u['docid']]));
+            // the removal had closed the agreement
             if (!(int)$u['closed']) {
                 $this->posts->save($u['docid'], array('state' => ''), $user);
             }

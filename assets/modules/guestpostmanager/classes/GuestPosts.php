@@ -219,6 +219,7 @@ class GuestPosts
             case 'closed': return $p['closed'];
             case 'mention': return $p['mention'];
             case 'running': return $p['running'];
+            case 'look': return !$p['closed'] && !$p['draft'] && count(array_filter($p['paid'], array('GuestLinks', 'toLook'))) > 0;
             case 'again': return count(array_filter($p['paid'], function ($l) { return $l['present'] && (int)$l['again']; })) > 0;
             case 'noclient': return $p['client'] === '';
             case 'gone': return count(array_intersect(array('missing', 'offline', 'changed'), $p['flags'])) > 0;

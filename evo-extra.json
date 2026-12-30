@@ -4,5 +4,6 @@
   "name_in_evo": "GuestPostManager",
   "category": "Content",
   "description": "Guest posts and paid links of your site: find them, know who ordered them and until when to keep them.",
-  "author": "Nicola1971"
+  "author": "Nicola1971",
+  "image": "assets/modules/guestpostmanager/thumb.webp"
 }

@@ -143,6 +143,17 @@ class GuestLinks
         }
     }
 
+    /** an article whose text was just changed here; $keep: it is a guest post */
+    public function reread($docid, $keep)
+    {
+        if ($keep) {
+            $this->refresh(array($docid));
+            return;
+        }
+        $r = $this->store->rows('SELECT content FROM ' . $this->store->table('site_content') . ' WHERE id=' . (int)$docid);
+        $this->save($docid, self::find(count($r) ? $r[0]['content'] : '', $this->own()), false);
+    }
+
     private function save($docid, array $found, $keep)
     {
         $db = $this->modx->db;
@@ -188,6 +199,33 @@ class GuestLinks
     {
         $ids = array_filter(array_map('intval', $ids));
         $this->modx->db->query('UPDATE ' . $this->table() . ' SET status=' . (count($ids) ? 'IF(id IN (' . implode(',', $ids) . "), 'paid', 'no')" : "''") . ' WHERE docid=' . (int)$docid);
+    }
+
+    /** the check left a doubt, other than a missing page or a site that is down: unsure or moved, '' if there is none */
+    public static function doubt(array $l)
+    {
+        if (!$l['present'] || !in_array($l['answer'], array('unsure', 'moved'), true)) {
+            return '';
+        }
+        // until 0.5.0 a site that refused the check was unsure too
+        return $l['answer'] === 'unsure' && (int)$l['code'] >= 400 ? ($l['movedto'] !== '' ? 'moved' : '') : $l['answer'];
+    }
+
+    /** a doubt that nobody has looked at; if the next check says something else, it is one again */
+    public static function toLook(array $l)
+    {
+        $d = self::doubt($l);
+        return $d !== '' && $l['fine'] !== $d . '|' . $l['movedto'];
+    }
+
+    /** a person looked at the page: this answer is all right, in all the articles with the same address */
+    public function fine($docid, $id)
+    {
+        foreach ($this->store->rows('SELECT * FROM ' . $this->table() . ' WHERE present=1 AND docid=' . (int)$docid . ' AND id=' . (int)$id) as $l) {
+            if (self::doubt($l) !== '') {
+                $this->modx->db->query('UPDATE ' . $this->table() . ' SET fine=' . $this->store->quote(self::doubt($l) . '|' . $l['movedto']) . ' WHERE hash=' . $this->store->quote($l['hash']));
+            }
+        }
     }
 
     /** a link that did not open, to check again: marks it, or takes the mark off */
