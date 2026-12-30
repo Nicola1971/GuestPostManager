@@ -3,8 +3,8 @@
  * GuestPosts - the guest posts, what was agreed for each one and what is to do
  *
  * An article is a guest post when its TV says so. The dates agreed with the
- * client are in the table "guestposts"; without them the time to keep the link is
- * the one of the configuration, and the days on the home page are proposed.
+ * client are in the table "guestposts"; without them the time to keep the link and
+ * the days on the home page are the ones of the configuration.
  *
  * @author  Nicola Lambathakis http://www.tattoocms.it/
  * @license GPL
@@ -14,7 +14,7 @@ class GuestPosts
     const FOREVER = -1;
 
     /** what is to do, the most urgent first */
-    public static $todo = array('missing', 'offline', 'home_due', 'home_absent', 'changed', 'dead', 'expired', 'soon');
+    public static $todo = array('missing', 'offline', 'home_absent', 'changed', 'dead', 'expired', 'soon');
 
     private $modx;
     private $store;
@@ -156,7 +156,7 @@ class GuestPosts
         $p['months'] = $p['agreed'] ? (int)$a['months'] : (int)$this->cfg[in_array('post', $kinds, true) ? 'keep_months' : 'list_months'];
         $p['until'] = $p['start'] === '' || $p['months'] < 0 ? '' : self::later($p['start'], $p['months']);
         $p['homeagreed'] = $a && $a['homedays'] !== null;
-        $p['homedays'] = $p['homeagreed'] ? (int)$a['homedays'] : (count($home) ? (int)$this->cfg['home_days'] : 0);
+        $p['homedays'] = $p['homeagreed'] ? (int)$a['homedays'] : (count($home) || in_array('post', $kinds, true) ? (int)$this->cfg['home_days'] : 0);
         $p['homestart'] = $p['ownhomestart'] !== '' ? $p['ownhomestart'] : $p['start'];
         $p['homeuntil'] = $p['homestart'] !== '' && $p['homedays'] > 0 ? self::days($p['homestart'], $p['homedays']) : '';
 
@@ -193,12 +193,10 @@ class GuestPosts
         if (!$p['closed'] && !$p['draft'] && count(array_filter($there, function ($l) { return in_array($l['answer'], array('gone', 'down'), true); }))) {
             $f[] = 'dead';
         }
-        // the days on the home page have their own end, also when the rest is closed
-        if (count($home)) {
-            if (($p['homeuntil'] !== '' && $p['homeuntil'] < $today) || ($p['homeagreed'] && $p['homedays'] === 0)) {
-                $f[] = 'home_due';
-            }
-        } elseif ($published && $p['homeagreed'] && $p['homeuntil'] !== '' && $p['homestart'] <= $today && $p['homeuntil'] >= $today && count(self::positions($this->cfg['home_tvs']))) {
+        // the days on the home page are a minimum: from the last one the post can come off. They have their own end, also when the rest is closed
+        $p['homeover'] = count($home) > 0 && (($p['homeuntil'] !== '' && $p['homeuntil'] <= $today) || ($p['homeagreed'] && $p['homedays'] === 0));
+        // it can stay there as long as the owner likes: only said beside the date, nothing to do
+        if (!count($home) && $published && !$p['closed'] && $p['homeuntil'] !== '' && $p['homestart'] <= $today && $p['homeuntil'] > $today && count(self::positions($this->cfg['home_tvs']))) {
             $f[] = 'home_absent';
         }
         $p['flags'] = array_values(array_intersect(self::$todo, $f));
@@ -218,7 +216,7 @@ class GuestPosts
             case 'running': return $p['running'];
             case 'noclient': return $p['client'] === '';
             case 'gone': return count(array_intersect(array('missing', 'offline', 'changed'), $p['flags'])) > 0;
-            case 'homedo': return count(array_intersect(array('home_due', 'home_absent'), $p['flags'])) > 0;
+            case 'homedo': return count(array_intersect(array('home_absent'), $p['flags'])) > 0;
         }
         return in_array($state, $p['flags'], true);
     }

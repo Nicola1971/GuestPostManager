@@ -72,8 +72,8 @@ class GuestExport
     /**
      * Sends the file and ends the request.
      * $lines: what the list is, written at the top of the PDF
-     * $client: the file is for the client, so days on the home page only proposed and
-     * links that are not in the article are left out
+     * $client: the file is for the client, so links that are not in the article are
+     * left out
      */
     public function send(array $posts, array $keys, $format, $name, array $lines, $client = false)
     {
@@ -82,7 +82,6 @@ class GuestExport
         foreach ($posts as $p) {
             if ($client) {
                 $p['paid'] = array_filter($p['paid'], function ($l) { return $l['present']; });
-                $p['homeuntil'] = $p['homeagreed'] ? $p['homeuntil'] : '';
             }
             $row = array();
             foreach (array_keys($titles) as $k) {

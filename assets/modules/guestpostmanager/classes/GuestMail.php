@@ -56,6 +56,8 @@ class GuestMail
         try {
             $posts = new GuestPosts($this->modx, $this->store, new GuestLinks($this->modx, $this->store), $this->cfg);
             list($over, $home) = self::due($posts->all($today), $last, $today);
+            // a post often stays on the home page by choice: told only if asked for
+            $home = $this->cfg['mail_home'] ? $home : array();
             if (!count($over) && !count($home)) {
                 return 0;
             }
@@ -97,7 +99,7 @@ class GuestMail
     {
         $L = $this->lang;
         $out = array();
-        foreach (array(array('mail_over', $over, 'until', ''), array('mail_home', $home, 'homeuntil', 'homeagreed')) as $part) {
+        foreach (array(array('mail_over', $over, 'until'), array('mail_home', $home, 'homeuntil')) as $part) {
             if (!count($part[1])) {
                 continue;
             }
@@ -105,7 +107,7 @@ class GuestMail
             foreach ($part[1] as $p) {
                 $out[] = '- ' . $p['title'] . ' (' . $p['id'] . ")\n"
                     . ($p['client'] !== '' ? '  ' . $L['h_client'] . ': ' . $p['client'] . "\n" : '') . ($p['invoice'] !== '' ? '  ' . $L['invoice'] . ': ' . $p['invoice'] . "\n" : '')
-                    . '  ' . gp_ph($L['mail_until'], array('date' => gp_date($p[$part[2]]))) . ($part[3] === '' || $p[$part[3]] ? '' : ' (' . $L['proposed'] . ')') . "\n  " . gp_site_url($this->modx, $p['id']) . "\n";
+                    . '  ' . gp_ph($L['mail_until'], array('date' => gp_date($p[$part[2]]))) . "\n  " . gp_site_url($this->modx, $p['id']) . "\n";
             }
         }
         return implode("\n", $out) . "\n" . $L['mail_end'] . (defined('MODX_MANAGER_URL') ? "\n" . MODX_MANAGER_URL : '') . "\n";

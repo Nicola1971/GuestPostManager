@@ -6,7 +6,7 @@ $gpMailOn = count($gpStore->rows('SELECT id FROM ' . $gpStore->table('site_plugi
     <input type="hidden" name="gp_token" value="<?= gp_h($gpToken) ?>" />
     <h3 class="gp-help-title"><?= gp_h($gpLang['mail_h']) ?></h3>
     <p><?= gp_h(!count($gpMailTo) ? $gpLang[$gpCfg['mail_to'] === '' ? 'mail_off' : 'mail_bad'] : ($gpMailOn ? gp_ph($gpLang['mail_on'], array('to' => implode(', ', $gpMailTo))) : $gpLang['mail_noplugin'])) ?></p>
-    <p class="gp-info"><?= gp_h($gpLang['mail_t']) ?><?= !empty($gpOpt['mail_sent']) ? ' ' . gp_h(gp_ph($gpLang['mail_last'], array('date' => date('d/m/Y H:i', (int)$gpOpt['mail_sent'])))) : '' ?></p>
+    <p class="gp-info"><?= gp_h($gpLang['mail_t']) ?> <?= gp_h($gpLang[$gpCfg['mail_home'] ? 'mail_home_on' : 'mail_home_off']) ?><?= !empty($gpOpt['mail_sent']) ? ' ' . gp_h(gp_ph($gpLang['mail_last'], array('date' => date('d/m/Y H:i', (int)$gpOpt['mail_sent'])))) : '' ?></p>
     <?php if (count($gpMailTo) && $gpCanEdit) { ?><div class="gp-buttons"><button class="btn btn-secondary" name="gp_do" value="mail_test"><i class="fa fa-envelope-o"></i> <?= gp_h($gpLang['mail_test']) ?></button></div><?php } ?>
 </form>
 <div class="gp-card"><?php foreach (array('help_start', 'help_dates', 'help_links', 'help_setup') as $b) { ?><h3 class="gp-help-title"><?= gp_h($gpLang[$b . '_h']) ?></h3>
