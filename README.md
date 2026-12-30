@@ -47,6 +47,9 @@ You already have a TV with the options `no||si`? It works as it is: write `si` a
 4. **Default value**: delete the text, leave the field empty and save.
 5. **Check**: the articles on the home page are still ticked, and the home page shows the same ones. Articles that hold an old `no` are simply not ticked: the `no` goes away the next time you save them.
 
+## 0.4.1
+- A red dot on "Expired" and "Home page to fix" when there is something in them
+
 ## 0.4.0
 - Home page: when the agreed days are over the post is flagged again and goes in "To do", as in 0.3.0. The 30 days still hold by default, and the reminder is still a separate option
 - Do-follow check of the clients' links (optional, off by default)
