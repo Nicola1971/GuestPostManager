@@ -95,6 +95,10 @@ class GuestStore
         if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts') . " LIKE 'mention'"))) {
             $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts') . ' ADD `mention` tinyint(1) NOT NULL DEFAULT 0');
         }
+        // since 0.4: the client accepts nofollow or sponsored
+        if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts') . " LIKE 'relok'"))) {
+            $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts') . ' ADD `relok` tinyint(1) NOT NULL DEFAULT 0');
+        }
         // since 0.2: links taken away by the module
         if (!$this->installed('guestposts_undo')) {
             $this->modx->db->query('CREATE TABLE IF NOT EXISTS ' . $this->table('guestposts_undo') . " (

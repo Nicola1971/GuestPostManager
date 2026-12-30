@@ -1,6 +1,6 @@
 <?php
 /**
- * GuestPostManager 0.3.1 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
+ * GuestPostManager 0.4.0 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
  *
  * Included by the module code (install/assets/modules/GuestPostManager.tpl)
  * inside evalModule(): the module properties are local variables.
@@ -20,7 +20,7 @@ foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections', 'Guest
     require_once $gpPath . 'classes/' . $gpClass . '.php';
 }
 
-$gpVersion = '0.3.1';
+$gpVersion = '0.4.0';
 $gpModuleId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $gpLang = gp_load_lang($gpPath . 'lang/', gp_cfg($modx, 'manager_language', 'english'));
 $gpUrl = 'index.php?a=112&id=' . $gpModuleId;
@@ -65,6 +65,9 @@ $gpStates = array(
     'links' => array('new', 'marked', 'no', 'all'),
     'sites' => array('seen', 'ignored', 'all'),
 );
+if ($gpCfg['dofollow']) {
+    array_splice($gpStates['posts'], 2, 0, 'nofollow');
+}
 $gpColumns = array('posts' => 'id|title|client|online|until|home', 'links' => 'id|title|online|links', 'sites' => 'host|articles', 'clients' => 'client|posts|next');
 $gpViewKey = 'view_' . $gpUser;
 $gpView = isset($gpOpt[$gpViewKey]) ? json_decode($gpOpt[$gpViewKey], true) : null;

@@ -43,6 +43,8 @@ $gpGoneLinks = count(array_filter($p['links'], function ($l) { return !$l['prese
             <ul class="gp-hosts" id="gpPaid"><?php foreach ($p['links'] as $l) { ?><li><label><input type="checkbox" name="gp_link[]" value="<?= $l['id'] ?>"<?= in_array($l['id'], $gpPaidIds, true) ? ' checked' : '' ?> /> <b<?= $l['present'] ? '' : ' class="gp-lost"' ?>><?= gp_h($l['host']) ?></b></label> <?= $l['present'] ? gp_rel($l, $gpLang) . ' ' . gp_answer($l, $gpLang) : '<span class="gp-badge gp-flag">' . gp_h(gp_ph($gpLang['lost_on'], array('date' => date('d/m/Y', (int)$l['lost'])))) . '</span>' ?> <span><?= gp_h($l['label']) ?></span><small class="gp-url"><?= gp_h($l['url']) ?></small></li><?php } ?></ul>
             <span class="gp-info"><?= gp_h($gpLang['paid_t']) ?></span>
             <?php if ($gpGoneLinks) { ?><label class="gp-check-label"><input type="checkbox" name="gp_forget" value="1" /> <?= gp_h($gpLang['forget']) ?></label><?php }} ?></div>
+        <?php if ($gpCfg['dofollow']) { ?><div class="gp-field gp-all"><label><input type="checkbox" id="gpRelok" name="gp_relok" value="1"<?= $p['relok'] ? ' checked' : '' ?> /> <?= gp_h($gpLang['relok']) ?></label><input type="hidden" name="gp_relok_shown" value="1" />
+            <span class="gp-info"><?= gp_h($gpLang['relok_t']) ?></span></div><?php } ?>
         <div class="gp-field gp-all"><label for="gpNote"><?= gp_h($gpLang['note']) ?></label>
             <textarea id="gpNote" name="gp_note" class="form-control"><?= gp_h($p['note']) ?></textarea></div>
         <div class="gp-field gp-all"><label><input type="checkbox" name="gp_closed" value="1"<?= $p['closed'] ? ' checked' : '' ?> /> <?= gp_h($gpLang['close_field']) ?></label></div>

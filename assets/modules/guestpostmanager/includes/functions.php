@@ -240,6 +240,7 @@ function gp_config(array $v)
         'home_days' => $number('home_days', 0, 30),
         'warn_days' => $number('warn_days', 0, 30),
         'mail_to' => $text('mail_to'),
+        'dofollow' => in_array(strtolower($text('dofollow')), array('yes', '1'), true),
         'mail_home' => in_array(strtolower($text('mail_home')), array('yes', '1'), true),
     );
 }

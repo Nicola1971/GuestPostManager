@@ -14,7 +14,7 @@ class GuestPosts
     const FOREVER = -1;
 
     /** what is to do, the most urgent first */
-    public static $todo = array('missing', 'offline', 'home_absent', 'changed', 'dead', 'expired', 'soon');
+    public static $todo = array('missing', 'offline', 'home_due', 'home_absent', 'nofollow', 'changed', 'dead', 'expired', 'soon');
 
     private $modx;
     private $store;
@@ -150,7 +150,7 @@ class GuestPosts
             'id' => (int)$r['id'], 'title' => trim((string)$r['pagetitle']), 'published' => $published, 'deleted' => (bool)(int)$r['deleted'], 'kinds' => $kinds, 'client' => $client,
             'online' => $on > 86400 ? date('Y-m-d', $on) : '', 'home' => $home, 'links' => $links, 'flags' => array(),
             'closed' => $a && $a['state'] === 'closed', 'agreed' => $a && $a['months'] !== null, 'invoice' => $a ? (string)$a['invoice'] : '', 'note' => $a ? (string)$a['note'] : '',
-            'mention' => $a && !empty($a['mention']), 'ownstart' => $a ? (string)$a['start'] : '', 'ownhomestart' => $a ? (string)$a['homestart'] : '',
+            'mention' => $a && !empty($a['mention']), 'relok' => $a && !empty($a['relok']), 'ownstart' => $a ? (string)$a['start'] : '', 'ownhomestart' => $a ? (string)$a['homestart'] : '',
         );
         $p['start'] = $p['ownstart'] !== '' ? $p['ownstart'] : $p['online'];
         $p['months'] = $p['agreed'] ? (int)$a['months'] : (int)$this->cfg[in_array('post', $kinds, true) ? 'keep_months' : 'list_months'];
@@ -180,6 +180,9 @@ class GuestPosts
                 } elseif (count($lost)) {
                     $f[] = 'changed';
                 }
+                if ($this->cfg['dofollow'] && !$p['mention'] && !$p['relok'] && count(array_filter(array_column($there, 'rel')))) {
+                    $f[] = 'nofollow';
+                }
                 if (!$published && $p['start'] <= $today) {
                     $f[] = 'offline';
                 }
@@ -193,10 +196,12 @@ class GuestPosts
         if (!$p['closed'] && !$p['draft'] && count(array_filter($there, function ($l) { return in_array($l['answer'], array('gone', 'down'), true); }))) {
             $f[] = 'dead';
         }
-        // the days on the home page are a minimum: from the last one the post can come off. They have their own end, also when the rest is closed
-        $p['homeover'] = count($home) > 0 && (($p['homeuntil'] !== '' && $p['homeuntil'] <= $today) || ($p['homeagreed'] && $p['homedays'] === 0));
-        // it can stay there as long as the owner likes: only said beside the date, nothing to do
-        if (!count($home) && $published && !$p['closed'] && $p['homeuntil'] !== '' && $p['homestart'] <= $today && $p['homeuntil'] > $today && count(self::positions($this->cfg['home_tvs']))) {
+        // the days on the home page have their own end, also when the rest is closed
+        if (count($home)) {
+            if (($p['homeuntil'] !== '' && $p['homeuntil'] < $today) || ($p['homeagreed'] && $p['homedays'] === 0)) {
+                $f[] = 'home_due';
+            }
+        } elseif ($published && !$p['closed'] && $p['homeuntil'] !== '' && $p['homestart'] <= $today && $p['homeuntil'] > $today && count(self::positions($this->cfg['home_tvs']))) {
             $f[] = 'home_absent';
         }
         $p['flags'] = array_values(array_intersect(self::$todo, $f));
@@ -216,7 +221,7 @@ class GuestPosts
             case 'running': return $p['running'];
             case 'noclient': return $p['client'] === '';
             case 'gone': return count(array_intersect(array('missing', 'offline', 'changed'), $p['flags'])) > 0;
-            case 'homedo': return count(array_intersect(array('home_absent'), $p['flags'])) > 0;
+            case 'homedo': return count(array_intersect(array('home_due', 'home_absent'), $p['flags'])) > 0;
         }
         return in_array($state, $p['flags'], true);
     }
@@ -225,7 +230,7 @@ class GuestPosts
     public function save($docid, array $values, $user)
     {
         $set = array('editedon=' . time(), 'editedby=' . (int)$user);
-        foreach (array('state', 'start', 'months', 'homestart', 'homedays', 'invoice', 'note', 'mention') as $k) {
+        foreach (array('state', 'start', 'months', 'homestart', 'homedays', 'invoice', 'note', 'mention', 'relok') as $k) {
             if (array_key_exists($k, $values)) {
                 $set[] = $k . '=' . $this->store->quote($values[$k]);
             }

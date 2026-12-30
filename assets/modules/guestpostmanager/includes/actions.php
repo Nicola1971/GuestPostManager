@@ -224,7 +224,7 @@ if ($gpDo === 'scan') {
             'start' => $start, 'months' => $months, 'homestart' => $day('gp_homestart', $start === null ? $all[$d]['online'] : $start), 'homedays' => $home,
             'invoice' => mb_substr($gpPost('gp_invoice'), 0, 180, 'UTF-8'), 'note' => mb_substr($gpPost('gp_note'), 0, 5000, 'UTF-8'), 'state' => $gpPost('gp_closed') === '1' ? 'closed' : '',
             'mention' => $gpPost('gp_mention') === '1' ? 1 : 0,
-        ), $gpUser);
+        ) + ($gpPost('gp_relok_shown') === '1' ? array('relok' => $gpPost('gp_relok') === '1' ? 1 : 0) : array()), $gpUser);
         if (isset($_POST['gp_client']) && $gpClientTv && $gpPost('gp_client') !== $gpPost('gp_client_was')) {
             $r = $gpClient($d, $gpPost('gp_client'));
             $changed = (bool)$r;

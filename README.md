@@ -5,13 +5,14 @@
 - **Find**: reads all the articles and lists the ones with links to other sites, so the guest posts you forgot to mark come out. Social networks and sources can be ignored.
 - **Deadlines**: how long each link must stay: 3 years if you do not say otherwise (you choose it in the configuration), or a different time for each post. Expired and expiring posts are in evidence.
 - **Missing links**: if the link of a client disappears from the article before time, or the article is unpublished, you know it at once.
-- **Home page**: at least 30 days if you do not say otherwise (you choose it in the configuration). The module tells you if a post is missing from the home page before time, and from when it can come off.
+- **Home page**: 30 days if you do not say otherwise (you choose it in the configuration). The module tells you if a post is missing from the home page before time, or still there when its days are over. What to do is up to you.
 - **Clients**: posts, deadlines and sites of each client.
 - **Export**: Excel, CSV and PDF, with the columns you choose, of the selected posts or of the filtered list. For each client, a file ready to send.
 - **Link check**: with a button, asks the sites of the clients whether the linked pages still exist, and tells you about missing pages and changed domains.
+- **Do-follow check** (optional): if you promise do-follow links, warns when the link of a client is `nofollow` or `sponsored`. It reads the text of the article: what a plugin or the template adds on the page is not seen. Posts whose client accepts it can be left out. Google asks for one of the two on paid links: the choice is yours.
 - **Link removal**: takes the client's links out of the selected articles and leaves the words, with a preview and an undo.
 - **Brand mentions**: label the posts that name the client without a link, and the missing link is no longer reported.
-- **Reminder by e-mail**: a mail to you on the day a post expires. A second option, off by default, also tells you when a post can come off the home page. Never to the clients.
+- **Reminder by e-mail**: a mail to you on the day a post expires. A second option, off by default, also tells you when the days on the home page end. Never to the clients.
 - **Your TVs**: works with the TVs you already have, and never touches their other values.
 - **You decide**: the module never removes links unless you ask, and never removes articles.
 
@@ -45,6 +46,10 @@ You already have a TV with the options `no||si`? It works as it is: write `si` a
 3. **Input type**: Check Box. **Input option values**: `In home==si`. The value saved is the same `si` as before.
 4. **Default value**: delete the text, leave the field empty and save.
 5. **Check**: the articles on the home page are still ticked, and the home page shows the same ones. Articles that hold an old `no` are simply not ticked: the `no` goes away the next time you save them.
+
+## 0.4.0
+- Home page: when the agreed days are over the post is flagged again and goes in "To do", as in 0.3.0. The 30 days still hold by default, and the reminder is still a separate option
+- Do-follow check of the clients' links (optional, off by default)
 
 ## 0.3.1
 - The 30 days on the home page are now a real minimum, like the 3 years of the link, no longer a proposal to confirm. When they are over the post can stay: it is only shown beside the date, not in "To do"
