@@ -1,4 +1,4 @@
-/* GuestPostManager 0.4.1 */
+/* GuestPostManager 0.5.0 */
 (function () {
     'use strict';
     var by = function (id) { return document.getElementById(id); };
@@ -65,6 +65,21 @@
             kind();
         }
         update();
+    }
+
+    // clients: the articles of each one; those open stay open after the agreement is saved
+    var accs = [].slice.call(document.querySelectorAll('.gp-acc'));
+    if (accs.length) {
+        var key = 'guestpostmanager_clients', kept = [];
+        try { kept = JSON.parse(sessionStorage.getItem(key)) || []; } catch (e) { kept = []; }
+        var turn = function (a, on) { a.setAttribute('aria-expanded', String(on)); by(a.getAttribute('aria-controls')).hidden = !on; };
+        accs.forEach(function (a) {
+            if (kept.indexOf(a.dataset.client) >= 0) { turn(a, true); }
+            a.addEventListener('click', function () {
+                turn(a, a.getAttribute('aria-expanded') !== 'true');
+                try { sessionStorage.setItem(key, JSON.stringify(accs.filter(function (x) { return x.getAttribute('aria-expanded') === 'true'; }).map(function (x) { return x.dataset.client; }))); } catch (e) { /* not kept */ }
+            });
+        });
     }
 
     // columns and formats of the export

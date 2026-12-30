@@ -23,7 +23,7 @@ sort($gpNames);
     <div class="gp-buttons"><a class="btn btn-primary" href="<?= gp_h($gpUrl . '&gp_tab=links') ?>"><i class="fa fa-search"></i> <?= gp_h($gpLang['none_go']) ?></a></div></div>
 <?php } else { ?>
 <div class="gp-card">
-    <nav class="gp-sum" aria-label="<?= gp_h($gpLang['f_state']) ?>"><?php foreach ($gpNumbers as $s => $n) { ?><a href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=' . $s) ?>" data-state="<?= $s ?>" title="<?= gp_h($gpLang['t_posts_' . $s]) ?>"<?= $s === $gpF['state'] ? ' class="gp-sum-on" aria-current="true"' : '' ?>><?= gp_h($gpLang['s_posts_' . $s]) ?> <b><?= $n ?></b><?php if ($n > 0 && in_array($s, array('expired', 'homedo'), true)) { ?><i class="gp-alert" aria-hidden="true"></i><?php } ?></a><?php } ?></nav>
+    <nav class="gp-sum" aria-label="<?= gp_h($gpLang['f_state']) ?>"><?php foreach ($gpNumbers as $s => $n) { ?><a href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=' . $s) ?>" data-state="<?= $s ?>" title="<?= gp_h($gpLang['t_posts_' . $s]) ?>"<?= $s === $gpF['state'] ? ' class="gp-sum-on" aria-current="true"' : '' ?>><?= gp_h($gpLang['s_posts_' . $s]) ?> <b><?= $n ?></b><?php if ($n > 0 && in_array($s, array('gone', 'dead', 'expired', 'homedo'), true)) { ?><i class="gp-alert" aria-hidden="true"></i><?php } ?></a><?php } ?></nav>
     <form method="get" action="index.php" class="gp-filters gp-filters-7">
         <?php $gpHidden(array('gp_tab' => 'posts', 'gp_state' => $gpF['state'], 'gp_sort' => $gpF['sort'])); ?>
         <div class="gp-field gp-wide"><label for="gpQ"><?= gp_h($gpLang['f_search']) ?></label>
@@ -75,22 +75,7 @@ sort($gpNames);
     <tbody><?php foreach (array_slice($gpShown, ($gpPage - 1) * $gpPer, $gpPer, true) as $p) { ?>
         <tr data-doc="<?= $p['id'] ?>">
             <?php if ($gpCanEdit) { ?><td class="gp-c"><input type="checkbox" class="gp-check" name="gp_sel[]" value="<?= $p['id'] ?>" aria-label="<?= gp_h($p['title']) ?>" /></td><?php } ?>
-            <td class="gp-id"><?= $p['id'] ?></td>
-            <td><a href="index.php?a=27&amp;id=<?= $p['id'] ?>" target="main"><b><?= gp_h($p['title']) ?></b></a>
-                <small><?= gp_h(implode(', ', array_map(function ($k) use ($gpLang) { return $gpLang['kind_' . $k]; }, $p['kinds']))) ?><?= $p['draft'] ? ' &middot; ' . gp_h($gpLang['draft']) : '' ?><?= $p['invoice'] !== '' ? ' &middot; ' . gp_h($p['invoice']) : '' ?></small>
-                <?php if (count($p['flags']) || $p['closed'] || $p['mention']) { ?><div class="gp-badges"><?php if ($p['closed']) { ?><span class="gp-badge gp-ok"><?= gp_h($gpLang['closed']) ?></span><?php }
-                if ($p['mention']) { ?><span class="gp-badge gp-ok" data-mention><?= gp_h($gpLang['mention']) ?></span><?php }
-                foreach ($p['flags'] as $f) { $k = gp_flag($p, $f); ?><span class="gp-badge<?= in_array($f, array('missing', 'offline'), true) ? ' gp-flag' : '' ?>" data-flag="<?= $f ?>" title="<?= gp_h($gpLang['fl_' . $k . '_t']) ?>"><?= gp_h($gpLang['fl_' . $k]) ?></span><?php if ($k === 'nolink' && $gpCanEdit) { ?> <button class="gp-link" name="gp_do" value="mention:<?= $p['id'] ?>" title="<?= gp_h($gpLang['mention_t']) ?>"><?= gp_h($gpLang['mention_set']) ?></button><?php }} ?></div><?php } ?></td>
-            <?php if ($gpClientTv) { ?><td><?php if ($p['client'] !== '') { ?><a href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=all&gp_q=' . rawurlencode($p['client'])) ?>"><?= gp_h($p['client']) ?></a><?php } else { ?><span class="gp-info"><?= gp_h($gpLang['unknown']) ?></span><?php } ?></td><?php } ?>
-            <td><ul class="gp-hosts"><?php foreach (array_slice($p['paid'], 0, 5) as $l) { ?><li<?= $l['present'] ? '' : ' class="gp-lostrow"' ?>><?php if (gp_web(preg_replace('~^//~', 'https://', $l['url'])) !== '') { ?><a class="<?= $l['present'] ? '' : 'gp-lost' ?>" href="<?= gp_h(preg_replace('~^//~', 'https://', $l['url'])) ?>" target="_blank" rel="noopener noreferrer" title="<?= gp_h($l['url']) ?>"><?= gp_h($l['host']) ?></a><?php } ?> <?= $l['present'] ? gp_rel($l, $gpLang) . ' ' . gp_answer($l, $gpLang) : '' ?><small><?= gp_h($l['label']) ?><?= $l['present'] ? '' : ' ' . gp_h(gp_ph($gpLang['lost_on'], array('date' => date('d/m/Y', (int)$l['lost'])))) ?></small></li><?php }
-                if (count($p['paid']) > 5) { ?><li class="gp-info"><?= gp_h(gp_ph($gpLang['more'], array('n' => count($p['paid']) - 5))) ?></li><?php } ?></ul></td>
-            <td class="gp-date"><?= $p['start'] !== '' ? gp_date($p['start']) : '&ndash;' ?></td>
-            <td class="gp-date"><?php if ($p['draft']) { echo '&ndash;'; } else { ?><?= $p['until'] === '' ? gp_h($gpLang['forever']) : gp_date($p['until']) ?><small><?= gp_h($p['until'] === '' ? '' : gp_months($p['months'], $gpLang)) ?></small><?php } ?></td>
-            <?php if ($gpHomeOn) { ?><td class="gp-date"><?php if (count($p['home'])) { ?><i class="fa fa-home" title="<?= gp_h(implode(', ', $p['home'])) ?>"></i> <?= $p['homeuntil'] !== '' ? gp_h(gp_ph($gpLang['home_until'], array('date' => gp_date($p['homeuntil'])))) : gp_h($gpLang['yes']) ?><small><?= gp_h(implode(', ', $p['home'])) ?></small><?php } elseif ($p['homeuntil'] !== '' && ($p['homeagreed'] || $p['homeuntil'] > $gpToday)) { ?><small><?= gp_h(gp_ph($gpLang[$p['homeuntil'] < $gpToday ? 'home_done' : 'home_until'], array('date' => gp_date($p['homeuntil'])))) ?></small><?php } ?></td><?php } ?>
-            <td class="gp-actions">
-                <?php if (!$p['deleted']) { ?><a class="btn btn-sm btn-secondary" href="<?= gp_h(gp_page_url($p['id'], $p['published'], count($p['paid']) && $p['paid'][0]['present'] ? $p['paid'][0]['label'] : '')) ?>" target="_blank" rel="noopener"><i class="fa fa-eye"></i> <?= gp_h($gpLang['page']) ?></a><?php } ?>
-                <?php if ($gpCanEdit) { ?><a class="btn btn-sm btn-primary gp-open" href="<?= gp_h($gpHere . '&gp_edit=' . $p['id']) ?>"><i class="fa fa-pencil"></i> <?= gp_h($gpLang['agreement']) ?></a><?php } ?>
-            </td>
+<?php include $gpPath . 'includes/cells.php'; ?>
         </tr><?php } ?>
     </tbody></table></div>
     <?= gp_pages($gpCount, $gpPage, $gpList) ?>

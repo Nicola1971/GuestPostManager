@@ -1,4 +1,4 @@
-/* GuestPostManager 0.4.1 - look of AdvancedUserManager, categories, spacing and font sizes of MakeExtras */
+/* GuestPostManager 0.5.0 - look of AdvancedUserManager, categories, spacing and font sizes of MakeExtras */
 body {
     --gp-card: #fff; --gp-text: #2f3640; --gp-line: #e3e7ec; --gp-field: #fff; --gp-field-line: #ced4da;
     --gp-soft: #f3f6f9; --gp-accent: #0b6fc2; --gp-accent-soft: #e5f1fb; --gp-muted: #667080;
@@ -237,3 +237,11 @@ body > h1 small {margin-left: 6px; font-size: 12px;}
 /* like the notification on the icons of a phone */
 .gp .gp-sum a {position: relative;}
 .gp-alert {position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border: 2px solid var(--gp-card); border-radius: 50%; background: #d92d20;}
+/* the articles of a client */
+.gp .gp-acc {display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 0; border: 0; background: none !important; box-shadow: none; color: var(--gp-accent) !important; font: inherit; text-align: left; cursor: pointer; outline-offset: 4px;}
+.gp .gp-acc::before {content: "\25B8"; flex: none; width: 10px; color: var(--gp-text);}
+.gp .gp-acc[aria-expanded=true]::before {content: "\25BE";}
+.gp .gp-table tr.gp-sub[hidden] {display: none;}
+.gp .gp-table tbody tr.gp-sub:hover {background: transparent;}
+.gp .gp-table tr.gp-sub > td {padding: 0 14px 14px; border-top: 0;}
+.gp .gp-sub .table-responsive {border-left: 3px solid var(--gp-accent); background: var(--gp-card);}

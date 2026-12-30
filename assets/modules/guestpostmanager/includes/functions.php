@@ -268,6 +268,12 @@ function gp_answer(array $l, array $lang)
     return '<span class="gp-badge' . (in_array($l['answer'], array('gone', 'down'), true) ? ' gp-flag' : '') . '" data-answer="' . gp_h($l['answer']) . '" title="' . gp_h($lang['an_' . $l['answer'] . '_t'] . ' ' . gp_ph($lang['checked_on'], array('date' => date('d/m/Y', (int)$l['checkedon'])))) . '">' . gp_h($text . ((int)$l['code'] >= 400 ? ' (' . (int)$l['code'] . ')' : '')) . '</span>';
 }
 
+/** the name of a site as it is kept: https://www.example.com/ = //example.com = example.com */
+function gp_site($text)
+{
+    return (string)preg_replace(array('~^(https?:)?//~', '~^www\.~', '~/+$~'), '', mb_strtolower(trim($text), 'UTF-8'));
+}
+
 /** type of a link, for the search engines */
 function gp_rel(array $link, array $lang)
 {

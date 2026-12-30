@@ -24,7 +24,18 @@ $gpSections->load(array_keys($gpArts));
 $gpSecItems = array_map(function ($a) { return array(1, $a['state'] === 'new' ? 1 : 0); }, $gpArts);
 $gpPart = array_filter($gpArts, function ($a) use ($gpSections) { return $gpSections->has($a['id']); });
 $gpWords = gp_plain($gpF['q']);
-$gpHas = function ($a) use ($gpWords) {
+// the name of a site finds its links, also with www, http or in a subdomain, but not other names that contain it
+$gpSite = gp_site($gpF['q']);
+$gpSite = isset($gpUsed[$gpSite]) ? $gpSite : '';
+$gpHas = function ($a) use ($gpWords, $gpSite) {
+    if ($gpSite !== '') {
+        foreach ($a['links'] as $l) {
+            if (GuestLinks::inList($l['host'], array($gpSite => true))) {
+                return true;
+            }
+        }
+        return strpos(gp_plain($a['title'] . "\n" . implode("\n", array_column($a['links'], 'label'))), $gpWords) !== false;
+    }
     return $gpWords === '' || $gpWords === (string)$a['id'] || strpos(gp_plain($a['title'] . "\n" . implode("\n", array_column($a['links'], 'url')) . "\n" . implode("\n", array_column($a['links'], 'label'))), $gpWords) !== false;
 };
 $gpIs = function ($a, $s) { return $s === 'all' || $a['state'] === $s; };

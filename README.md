@@ -47,6 +47,11 @@ You already have a TV with the options `no||si`? It works as it is: write `si` a
 4. **Default value**: delete the text, leave the field empty and save.
 5. **Check**: the articles on the home page are still ticked, and the home page shows the same ones. Articles that hold an old `no` are simply not ticked: the `no` goes away the next time you save them.
 
+## 0.5.0
+- Clients: click a client to see its articles, with links, deadlines and home page
+- Sites: the button "Articles" also finds the links written with www
+- "All" is the first filter; red dot also on "Link or article missing" and "Site not answering"
+
 ## 0.4.1
 - A red dot on "Expired" and "Home page to fix" when there is something in them
 

@@ -2,6 +2,7 @@
 // what each client has on the site
 $gpAll = $gpPosts->all();
 $gpToday = date('Y-m-d');
+$gpHomeOn = count(GuestPosts::positions($gpCfg['home_tvs'])) > 0;
 $gpRows = array();
 foreach ($gpAll as $p) {
     if (!$gpSections->has($p['id'])) {
@@ -9,10 +10,11 @@ foreach ($gpAll as $p) {
     }
     $k = gp_plain($p['client']);
     if (!isset($gpRows[$k])) {
-        $gpRows[$k] = array('name' => $p['client'], 'posts' => 0, 'running' => 0, 'todo' => 0, 'home' => 0, 'next' => '', 'hosts' => array());
+        $gpRows[$k] = array('name' => $p['client'], 'posts' => 0, 'running' => 0, 'todo' => 0, 'home' => 0, 'next' => '', 'hosts' => array(), 'items' => array());
     }
     $c = &$gpRows[$k];
     $c['posts']++;
+    $c['items'][] = $p;
     $c['running'] += $p['running'] ? 1 : 0;
     $c['todo'] += count($p['flags']) ? 1 : 0;
     $c['home'] += count($p['home']) ? 1 : 0;
@@ -37,9 +39,14 @@ $gpRows = gp_sort($gpRows, $gpSort[1] ?: 'asc', function ($c) use ($gpSort) {
     if (!count($gpRows)) { ?><p class="gp-empty-text"><?= gp_h($gpLang['nothing']) ?></p><?php } else { ?>
     <div class="table-responsive"><table class="gp-table" id="gpClientsTable">
     <thead><tr><?= gp_sort_th($gpLang['h_client'], 'client', 'asc', $gpSort, $gpSortUrl, $gpLang) . gp_sort_th($gpLang['shown'], 'posts', 'desc', $gpSort, $gpSortUrl, $gpLang) ?><th><?= gp_h($gpLang['s_posts_running']) ?></th><th><?= gp_h($gpLang['s_posts_todo']) ?></th><?= gp_sort_th($gpLang['h_next'], 'next', 'asc', $gpSort, $gpSortUrl, $gpLang) ?><th><?= gp_h($gpLang['h_paid']) ?></th><th></th></tr></thead>
-    <tbody><?php foreach ($gpRows as $c) { ?><tr>
-        <td><a href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=all&gp_q=' . rawurlencode($c['name'])) ?>"><b><?= gp_h($c['name']) ?></b></a></td><td><?= $c['posts'] ?></td><td><?= $c['running'] ?></td>
+    <tbody><?php $gpNr = 0; foreach ($gpRows as $c) { $gpNr++;
+        // what is to do first, then the nearest deadline
+        usort($c['items'], function ($a, $b) { return array(count($a['flags']) ? 0 : 1, $a['until'] === '' ? '9999' : $a['until'], $a['id']) <=> array(count($b['flags']) ? 0 : 1, $b['until'] === '' ? '9999' : $b['until'], $b['id']); }); ?><tr class="gp-client">
+        <td><button type="button" class="gp-acc" aria-expanded="false" aria-controls="gpClient<?= $gpNr ?>" data-client="<?= gp_h($c['name']) ?>"><b><?= gp_h($c['name']) ?></b></button></td><td><?= $c['posts'] ?></td><td><?= $c['running'] ?></td>
         <td><?= $c['todo'] ? '<span class="gp-badge">' . $c['todo'] . '</span>' : '0' ?></td><td class="gp-date"><?= gp_date($c['next']) ?></td><td><?= gp_h(implode(', ', array_slice($c['hosts'], 0, 8)) . (count($c['hosts']) > 8 ? '…' : '')) ?></td>
-        <td class="gp-actions"><?php if ($gpCanEdit) { ?><form method="post" action="<?= gp_h($gpHere) ?>"><input type="hidden" name="gp_token" value="<?= gp_h($gpToken) ?>" /><input type="hidden" name="gp_client" value="<?= gp_h($c['name']) ?>" /><?php foreach (GuestExport::formats() as $f) { ?><button class="btn btn-sm btn-secondary" name="gp_do" value="client_<?= $f ?>" title="<?= gp_h($gpLang['client_file_t']) ?>"><?= strtoupper($f === 'xlsx' ? 'Excel' : $f) ?></button> <?php } ?></form><?php } ?></td></tr><?php } ?>
+        <td class="gp-actions"><?php if ($gpCanEdit) { ?><form method="post" action="<?= gp_h($gpHere) ?>"><input type="hidden" name="gp_token" value="<?= gp_h($gpToken) ?>" /><input type="hidden" name="gp_client" value="<?= gp_h($c['name']) ?>" /><?php foreach (GuestExport::formats() as $f) { ?><button class="btn btn-sm btn-secondary" name="gp_do" value="client_<?= $f ?>" title="<?= gp_h($gpLang['client_file_t']) ?>"><?= strtoupper($f === 'xlsx' ? 'Excel' : $f) ?></button> <?php } ?></form><?php } ?></td></tr>
+        <tr class="gp-sub" id="gpClient<?= $gpNr ?>" hidden><td colspan="7"><div class="table-responsive"><table class="gp-table">
+            <thead><tr><th class="gp-id">ID</th><th><?= gp_h($gpLang['h_article']) ?></th><th><?= gp_h($gpLang['h_paid']) ?></th><th><?= gp_h($gpLang['h_online']) ?></th><th><?= gp_h($gpLang['h_until']) ?></th><?php if ($gpHomeOn) { ?><th><?= gp_h($gpLang['h_home']) ?></th><?php } ?><th></th></tr></thead>
+            <tbody><?php foreach ($c['items'] as $p) { ?><tr data-doc="<?= $p['id'] ?>"><?php include $gpPath . 'includes/cells.php'; ?></tr><?php } ?></tbody></table></div></td></tr><?php } ?>
     </tbody></table></div><?php }} ?>
 </div>

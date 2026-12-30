@@ -11,8 +11,9 @@ foreach ($gpStore->rows('SELECT l.host, l.docid, COUNT(*) AS n FROM ' . $gpStore
     $gpSites[$h]['links'] += (int)$r['n'];
     $gpSites[$h]['marked'] += isset($gpMarked[(int)$r['docid']]) ? 1 : 0;
 }
+$gpSite = gp_site($gpF['q']);
 $gpIs = function ($s, $state) { return $state === 'all' || $s['ignored'] === ($state === 'ignored'); };
-$gpShown = array_filter($gpSites, function ($s) use ($gpIs, $gpF) { return $gpIs($s, $gpF['state']) && ($gpF['q'] === '' || strpos($s['host'], mb_strtolower($gpF['q'], 'UTF-8')) !== false); });
+$gpShown = array_filter($gpSites, function ($s) use ($gpIs, $gpF, $gpSite) { return $gpIs($s, $gpF['state']) && ($gpSite === '' || strpos($s['host'], $gpSite) !== false); });
 uasort($gpShown, function ($a, $b) { return array($b['docs'], $a['host']) <=> array($a['docs'], $b['host']); });
 if ($gpSort[0] !== '') {
     $gpShown = gp_sort($gpShown, $gpSort[1], function ($s) use ($gpSort) { return $gpSort[0] === 'host' ? $s['host'] : $s['docs']; });
@@ -48,7 +49,7 @@ $gpSame = array_filter(array_keys($gpLinks->ignored()), function ($h) use ($gpSi
         <tr data-host="<?= gp_h($s['host']) ?>"><?php if ($gpCanEdit) { ?><td class="gp-c"><input type="checkbox" class="gp-check" name="gp_host[]" value="<?= gp_h($s['host']) ?>" aria-label="<?= gp_h($s['host']) ?>" /></td><?php } ?>
             <td><b><?= gp_h($s['host']) ?></b><?php if ($s['ignored']) { ?> <span class="gp-badge"><?= gp_h($gpLang['ignored']) ?></span><?php } ?></td>
             <td><?= $s['docs'] ?></td><td><?= $s['marked'] ?></td>
-            <td class="gp-actions"><?php if (!$s['ignored']) { ?><a class="btn btn-sm btn-secondary" href="<?= gp_h($gpPlain . '&gp_tab=links&gp_state=all&gp_q=' . rawurlencode('//' . $s['host'])) ?>"><i class="fa fa-files-o"></i> <?= gp_h($gpLang['h_articles']) ?></a> <?php } ?><a class="btn btn-sm btn-secondary" href="<?= gp_h('https://' . $s['host'] . '/') ?>" target="_blank" rel="noopener noreferrer"><i class="fa fa-external-link"></i> <?= gp_h($gpLang['open']) ?></a></td></tr><?php } ?>
+            <td class="gp-actions"><?php if (!$s['ignored']) { ?><a class="btn btn-sm btn-secondary" href="<?= gp_h($gpPlain . '&gp_tab=links&gp_state=all&gp_q=' . rawurlencode($s['host'])) ?>"><i class="fa fa-files-o"></i> <?= gp_h($gpLang['h_articles']) ?></a> <?php } ?><a class="btn btn-sm btn-secondary" href="<?= gp_h('https://' . $s['host'] . '/') ?>" target="_blank" rel="noopener noreferrer"><i class="fa fa-external-link"></i> <?= gp_h($gpLang['open']) ?></a></td></tr><?php } ?>
     </tbody></table></div>
     <?= gp_pages($gpCount, $gpPage, $gpList) ?>
     <?php } ?>
