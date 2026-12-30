@@ -261,11 +261,39 @@ function gp_site_url($modx, $id)
 /** what the site of a client answered, when it is not all right */
 function gp_answer(array $l, array $lang)
 {
+    if ($l['answer'] === 'unsure' && (int)$l['code'] >= 400) {
+        // as it was written before 0.5.1
+        $l['answer'] = $l['movedto'] !== '' ? 'moved' : 'refused';
+    }
+    if ($l['present'] && $l['answer'] === 'refused') {
+        return '<span class="gp-rel" data-answer="refused" title="' . gp_h($lang['an_refused_t'] . ' (' . (int)$l['code'] . ') ' . gp_ph($lang['checked_on'], array('date' => date('d/m/Y', (int)$l['checkedon'])))) . '">' . gp_h($lang['an_refused']) . '</span>';
+    }
     if (!$l['present'] || !in_array($l['answer'], array('gone', 'down', 'moved', 'unsure'), true)) {
         return '';
     }
     $text = gp_ph($lang['an_' . $l['answer']], array('site' => $l['movedto']));
-    return '<span class="gp-badge' . (in_array($l['answer'], array('gone', 'down'), true) ? ' gp-flag' : '') . '" data-answer="' . gp_h($l['answer']) . '" title="' . gp_h($lang['an_' . $l['answer'] . '_t'] . ' ' . gp_ph($lang['checked_on'], array('date' => date('d/m/Y', (int)$l['checkedon'])))) . '">' . gp_h($text . ((int)$l['code'] >= 400 ? ' (' . (int)$l['code'] . ')' : '')) . '</span>';
+    return '<span class="gp-badge' . (in_array($l['answer'], array('gone', 'down'), true) ? ' gp-flag' : '') . '" data-answer="' . gp_h($l['answer']) . '" title="' . gp_h($lang['an_' . $l['answer'] . '_t'] . ' ' . gp_ph($lang['checked_on'], array('date' => date('d/m/Y', (int)$l['checkedon'])))) . '">' . gp_h($text . ((int)$l['code'] >= 300 ? ' (' . (int)$l['code'] . ')' : ((int)$l['code'] < 0 ? ' (cURL ' . -(int)$l['code'] . ')' : ''))) . '</span>';
+}
+
+/** the links to show for an article: those to check again must not end under "more" */
+function gp_first(array $links)
+{
+    usort($links, function ($a, $b) { return array((int)$b['present'] * (int)((int)$b['again'] > 0), (int)$a['id']) <=> array((int)$a['present'] * (int)((int)$a['again'] > 0), (int)$b['id']); });
+    return array_slice($links, 0, 5);
+}
+
+/** mark "to check again" of a link, with its button */
+function gp_again(array $l, $doc, $canEdit, $form, array $lang)
+{
+    if (!$l['present']) {
+        return '';
+    }
+    $on = (int)$l['again'];
+    $says = $on ? '<span class="gp-badge" data-again>' . gp_h(gp_ph($lang['again_on'], array('date' => date('d/m/Y', $on)))) . '</span>' : '';
+    if (!$canEdit) {
+        return $says;
+    }
+    return $says . ' <button class="gp-link" form="' . $form . '" name="gp_do" value="' . ($on ? 'checked' : 'again') . ':' . (int)$doc . ':' . (int)$l['id'] . '" title="' . gp_h($lang[$on ? 'again_off_t' : 'again_set_t']) . '">' . gp_h($lang[$on ? 'again_off' : 'again_set']) . '</button>';
 }
 
 /** the name of a site as it is kept: https://www.example.com/ = //example.com = example.com */

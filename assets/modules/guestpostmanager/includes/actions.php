@@ -190,6 +190,12 @@ if ($gpDo === 'scan') {
     } else {
         $msg[] = array('alert', gp_h($gpLang['not_marked']));
     }
+} elseif (preg_match('/^(again|checked):(\d+):(\d+)$/', $gpDo, $m)) {
+    if (count($gpStore->visible(array($m[2])))) {
+        $gpLinks->again((int)$m[2], (int)$m[3], $m[1] === 'again');
+        // back to the same line of the list
+        $gpBack .= '#gpLink' . (int)$m[3];
+    }
 } elseif ($gpDo === 'mail_test') {
     $gpMail = new GuestMail($modx, $gpStore, $gpCfg, $gpLang);
     $r = $gpMail->test();

@@ -1,4 +1,4 @@
-/* GuestPostManager 0.5.0 */
+/* GuestPostManager 0.5.1 */
 (function () {
     'use strict';
     var by = function (id) { return document.getElementById(id); };
@@ -80,6 +80,11 @@
                 try { sessionStorage.setItem(key, JSON.stringify(accs.filter(function (x) { return x.getAttribute('aria-expanded') === 'true'; }).map(function (x) { return x.dataset.client; }))); } catch (e) { /* not kept */ }
             });
         });
+    }
+
+    // after a mark on a link: the same line again, also inside a client that was opened just now
+    if (/^#gpLink\d+$/.test(location.hash) && by(location.hash.slice(1))) {
+        by(location.hash.slice(1)).scrollIntoView({block: 'center'});
     }
 
     // columns and formats of the export

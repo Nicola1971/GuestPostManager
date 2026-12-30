@@ -190,6 +190,12 @@ class GuestLinks
         $this->modx->db->query('UPDATE ' . $this->table() . ' SET status=' . (count($ids) ? 'IF(id IN (' . implode(',', $ids) . "), 'paid', 'no')" : "''") . ' WHERE docid=' . (int)$docid);
     }
 
+    /** a link that did not open, to check again: marks it, or takes the mark off */
+    public function again($docid, $id, $on)
+    {
+        $this->modx->db->query('UPDATE ' . $this->table() . ' SET again=' . ($on ? time() : 0) . ' WHERE present=1 AND docid=' . (int)$docid . ' AND id=' . (int)$id);
+    }
+
     /** the links that are gone from this article were taken away on purpose */
     public function forget($docid)
     {

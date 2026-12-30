@@ -47,6 +47,12 @@ You already have a TV with the options `no||si`? It works as it is: write `si` a
 4. **Default value**: delete the text, leave the field empty and save.
 5. **Check**: the articles on the home page are still ticked, and the home page shows the same ones. Articles that hold an old `no` are simply not ticked: the `no` goes away the next time you save them.
 
+## 0.5.1
+- A link does not open? Mark it with "check again": it keeps the date, and the filter "To check again" finds it
+- "Check the links": redirects such as http to https are now followed (they ended in "check by hand"), one page at a time for each site, sites on the same server are checked too
+- A site that is online but refuses automatic checks is a quiet "site online", no longer "check by hand"
+- The code of the answer, or of the cURL error, is shown beside what is left to check
+
 ## 0.5.0
 - Clients: click a client to see its articles, with links, deadlines and home page
 - Sites: the button "Articles" also finds the links written with www

@@ -5,7 +5,7 @@
  * Sends you a mail on the day a guest post expires. Works with the GuestPostManager module, where you write the address
  *
  * @category    plugin
- * @version     0.5.0
+ * @version     0.5.1
  * @author      Nicola Lambathakis
  * @license     http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @internal    @properties

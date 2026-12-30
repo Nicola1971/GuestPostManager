@@ -37,6 +37,7 @@ $gpRows = gp_sort($gpRows, $gpSort[1] ?: 'asc', function ($c) use ($gpSort) {
     <?php if ($gpSections->on()) { ?><div class="gp-resetline"><?= $gpOnLine() ?></div><?php }
     if ($gpNobody) { ?><p class="gp-warnbox"><?= gp_h(gp_ph($gpLang['clients_nobody'], array('n' => $gpNobody))) ?> <a href="<?= gp_h($gpUrl . '&gp_tab=posts&gp_state=noclient') ?>"><?= gp_h($gpLang['else_show']) ?></a></p><?php }
     if (!count($gpRows)) { ?><p class="gp-empty-text"><?= gp_h($gpLang['nothing']) ?></p><?php } else { ?>
+    <form method="post" action="<?= gp_h($gpHere) ?>" id="gpMini"><input type="hidden" name="gp_token" value="<?= gp_h($gpToken) ?>" /></form>
     <div class="table-responsive"><table class="gp-table" id="gpClientsTable">
     <thead><tr><?= gp_sort_th($gpLang['h_client'], 'client', 'asc', $gpSort, $gpSortUrl, $gpLang) . gp_sort_th($gpLang['shown'], 'posts', 'desc', $gpSort, $gpSortUrl, $gpLang) ?><th><?= gp_h($gpLang['s_posts_running']) ?></th><th><?= gp_h($gpLang['s_posts_todo']) ?></th><?= gp_sort_th($gpLang['h_next'], 'next', 'asc', $gpSort, $gpSortUrl, $gpLang) ?><th><?= gp_h($gpLang['h_paid']) ?></th><th></th></tr></thead>
     <tbody><?php $gpNr = 0; foreach ($gpRows as $c) { $gpNr++;
