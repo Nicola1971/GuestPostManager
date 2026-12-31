@@ -107,6 +107,10 @@ class GuestStore
         if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts_links') . " LIKE 'fine'"))) {
             $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts_links') . " ADD `fine` varchar(210) NOT NULL DEFAULT ''");
         }
+        // since 0.6: what the client paid; NULL = not indicated
+        if (!count($this->rows('SHOW COLUMNS FROM ' . $this->table('guestposts') . " LIKE 'price'"))) {
+            $this->modx->db->query('ALTER TABLE ' . $this->table('guestposts') . ' ADD `price` decimal(10,2) NULL DEFAULT NULL');
+        }
         // since 0.2: links taken away by the module
         if (!$this->installed('guestposts_undo')) {
             $this->modx->db->query('CREATE TABLE IF NOT EXISTS ' . $this->table('guestposts_undo') . " (

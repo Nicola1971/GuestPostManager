@@ -31,6 +31,9 @@ if (defined('EVO_CORE_PATH') && function_exists('csrf_token') && csrf_token()) {
 $gpPlain = $gpUrl;
 // module configuration; an empty field is a choice, a missing one is the usual value
 $gpCfg = gp_config(get_defined_vars());
+// what the prices are in: only shown, never converted
+$gpCurrency = isset($currency) ? trim((string)$currency) : 'EUR';
+$gpLang['x_price'] = $gpLang['price'] . ($gpCurrency !== '' ? ' (' . $gpCurrency . ')' : '');
 $gpPer = isset($per_page) && (int)$per_page > 0 ? (int)$per_page : 50;
 $gpCanEdit = $modx->hasPermission('edit_document') && $modx->hasPermission('save_document');
 

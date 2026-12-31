@@ -254,3 +254,9 @@ body > h1 small {margin-left: 6px; font-size: 12px;}
 .gp .gp-choice {display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-weight: 400; cursor: pointer;}
 .gp .gp-choice input {margin: 0;}
 .gp .gp-choice:has(input:not(:checked)) + div {opacity: .45;}
+/* clients: the search, and the post it was about */
+.gp .gp-filters-1 {grid-template-columns: minmax(0, 420px) 176px; margin-bottom: 14px;}
+.gp .gp-filters-1 .gp-wide {grid-column: auto;}
+@media (max-width: 600px) {.gp .gp-filters-1 {grid-template-columns: minmax(0, 1fr);}}
+.gp .gp-table tbody tr.gp-hit > td {background: var(--gp-accent-soft);}
+.gp-filters-1 + .gp-resetline {margin: 0 0 14px;}

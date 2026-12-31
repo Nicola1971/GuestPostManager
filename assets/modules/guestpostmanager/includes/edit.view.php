@@ -21,8 +21,11 @@ $gpGoneLinks = count(array_filter($p['links'], function ($l) { return !$l['prese
             <span class="gp-info"><?= gp_h(gp_ph($gpLang['client_t'], array('tv' => $gpClientTv['name']))) ?></span></div>
         <?php } elseif ($gpClientTv) { ?><div class="gp-field"><span class="gp-label"><?= gp_h($gpLang['h_client']) ?></span><?= gp_h($p['client']) ?>
             <span class="gp-info"><?= gp_h(gp_ph($gpLang[$gpMulti ? 'client_multi' : 'client_notv'], array('tv' => $gpClientTv['name']))) ?></span></div><?php } ?>
-        <div class="gp-field"><label for="gpInvoice"><?= gp_h($gpLang['invoice']) ?></label>
-            <input type="text" id="gpInvoice" name="gp_invoice" class="form-control" maxlength="180" value="<?= gp_h($p['invoice']) ?>" /></div>
+        <div class="gp-field"><label for="gpInvoice"><?= gp_h($gpLang['invoice_n']) ?></label>
+            <input type="text" id="gpInvoice" name="gp_invoice" class="form-control" maxlength="180" placeholder="<?= gp_h($gpLang['ph_invoice']) ?>" value="<?= gp_h($p['invoice']) ?>" /></div>
+        <div class="gp-field"><label for="gpPrice"><?= gp_h($gpLang['x_price']) ?></label>
+            <input type="text" id="gpPrice" name="gp_price" class="form-control" inputmode="decimal" maxlength="20" autocomplete="off" value="<?= gp_h(gp_money($p['price'], $gpLang, true)) ?>" />
+            <span class="gp-info"><?= gp_h($gpLang['price_t']) ?></span></div>
         <div class="gp-field"><label for="gpStart"><?= gp_h($gpLang['start']) ?></label>
             <input type="date" id="gpStart" name="gp_start" class="form-control" value="<?= gp_h($p['start']) ?>" />
             <span class="gp-info"><?= gp_h($p['online'] !== '' ? gp_ph($gpLang['start_t'], array('date' => gp_date($p['online']))) : $gpLang['start_none']) ?></span></div>

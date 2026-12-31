@@ -20,7 +20,7 @@ class GuestExport
     public static function columns(array $lang)
     {
         $out = array();
-        foreach (array('id', 'title', 'url', 'client', 'kind', 'links', 'rel', 'start', 'until', 'time', 'home', 'state', 'invoice', 'note') as $k) {
+        foreach (array('id', 'title', 'url', 'client', 'kind', 'links', 'rel', 'start', 'until', 'time', 'home', 'state', 'invoice', 'price', 'note') as $k) {
             $out[$k] = $lang['x_' . $k];
         }
         return $out;
@@ -87,7 +87,7 @@ class GuestExport
         return class_exists('ZipArchive') ? array('xlsx', 'csv', 'pdf') : array('csv', 'pdf');
     }
 
-    /** a column of a post: text, whole number, or array(day) */
+    /** a column of a post: text, whole number, price (float) or array(day) */
     private function cell(array $p, $k)
     {
         $L = $this->lang;
@@ -110,6 +110,7 @@ class GuestExport
                 }
                 return count($out) ? implode(', ', $out) : ($p['running'] ? $L['s_posts_running'] : '');
             case 'invoice': return $p['invoice'];
+            case 'price': return $p['price'] === null ? '' : $p['price'];
         }
         return $p['note'];
     }
@@ -139,7 +140,7 @@ class GuestExport
 
     private function file(array $titles, array $rows, $format, $name, array $lines)
     {
-        $text = function ($v) { return is_array($v) ? gp_date($v[0]) : (string)$v; };
+        $text = function ($v) { return is_array($v) ? gp_date($v[0]) : (is_float($v) ? gp_money($v, $this->lang, true) : (string)$v); };
         if ($format === 'xlsx') {
             $file = self::xlsx($titles, $rows);
             $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -204,6 +205,8 @@ class GuestExport
                     }
                 } elseif (is_int($v)) {
                     $data .= '<c' . $at . '><v>' . $v . '</v></c>';
+                } elseif (is_float($v)) {
+                    $data .= '<c' . $at . ' s="4"><v>' . number_format($v, 2, '.', '') . '</v></c>';
                 } elseif ($v !== '') {
                     $data .= '<c' . $at . ' t="inlineStr" s="' . ($n ? 3 : 1) . '"><is><t xml:space="preserve">' . $x($v) . '</t></is></c>';
                     $long = max(array_map(function ($s) { return mb_strlen($s, 'UTF-8'); }, explode("\n", $v)));
@@ -229,8 +232,8 @@ class GuestExport
             'xl/_rels/workbook.xml.rels' => '<Relationships xmlns="' . $pack . 'relationships"><Relationship Id="rId1" Type="' . $rels . '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' . $rels . '/styles" Target="styles.xml"/></Relationships>',
             'xl/styles.xml' => '<styleSheet xmlns="' . $main . '"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
                 . '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-                . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-                . '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+                . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+                . '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
             'xl/worksheets/sheet1.xml' => '<worksheet xmlns="' . $main . '"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' . $cols . '</cols><sheetData>' . $data . '</sheetData>'
                 . '<autoFilter ref="A1:' . $col(count($titles) - 1) . (count($rows) + 1) . '"/></worksheet>',
         );

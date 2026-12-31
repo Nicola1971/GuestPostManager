@@ -9,7 +9,7 @@
 - **Missing links**: if the link of a client disappears from the article before time, or the article is unpublished, you know it at once.
 - **Home page**: 30 days if you do not say otherwise (you choose it in the configuration). The module tells you if a post is missing from the home page before time, or still there when its days are over. What to do is up to you.
 - **Links worth selling**: the articles you set aside stay in a list of their own, with their links. Go through them for your SEO checks, or offer the site to buy the link.
-- **Clients**: posts, deadlines and sites of each client, with all its articles one click away.
+- **Clients**: posts, invoices, prices and deadlines of each client, with all its articles one click away. Search an invoice number to find its post.
 - **Export**: Excel, CSV and PDF, with the columns you choose, of the selected posts or of the filtered list, and of the links found in the site. For each client, a file ready to send.
 - **Link check**: with a button, asks the sites of the clients whether the linked pages still exist, and tells you about missing pages and changed domains. What is left in doubt waits in its own filter, with an orange dot. A link that does not open can be marked, to check it again later.
 - **Do-follow check** (optional): if you promise do-follow links, warns when the link of a client is `nofollow` or `sponsored`. It reads the text of the article: what a plugin or the template adds on the page is not seen. Posts whose client accepts it can be left out. Google asks for one of the two on paid links: the choice is yours.

@@ -258,6 +258,27 @@ function gp_site_url($modx, $id)
     return preg_match('~^https?://~i', $url) ? $url : MODX_SITE_URL . ltrim($url !== '' ? $url : 'index.php?id=' . (int)$id, '/');
 }
 
+/** a price typed by a person, as 1234.50; null = empty, false = not a price */
+function gp_price($v)
+{
+    $v = (string)preg_replace('/[€$£\s\x{00A0}\x{202F}\'\x{2019}]+/u', '', (string)$v);
+    if ($v === '') {
+        return null;
+    }
+    // the last mark is the decimal one, unless three figures follow it: 1.250 is a thousand and more
+    if (preg_match('/^(\d+|\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/D', $v, $p)) {
+        $v = str_replace(array('.', ','), '', $p[1]) . '.' . str_pad(isset($p[2]) ? $p[2] : '', 2, '0');
+        return (float)$v < 100000000 ? $v : false;
+    }
+    return false;
+}
+
+/** a price to read; $plain: without the mark of the thousands, for the field and the files */
+function gp_money($v, array $lang, $plain = false)
+{
+    return $v === null ? '' : number_format((float)$v, 2, $lang['num_dec'], $plain ? '' : $lang['num_tho']);
+}
+
 /** the chosen filter, as a title, and what it means */
 function gp_chosen($tab, $state, array $lang)
 {

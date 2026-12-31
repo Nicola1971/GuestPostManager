@@ -261,6 +261,10 @@ if ($gpDo === 'scan') {
     if ($months === null || ($home === null && $gpPost('gp_homedays') !== '')) {
         $bad = 'bad_months';
     }
+    $price = gp_price($gpPost('gp_price'));
+    if ($price === false) {
+        $bad = 'bad_price';
+    }
     if (!isset($all[$d]) || $bad !== '') {
         $msg[] = array('alert', gp_h($gpLang[isset($all[$d]) ? $bad : 'not_marked']));
         $gpBack .= isset($all[$d]) ? '&gp_edit=' . $d : '';
@@ -272,7 +276,7 @@ if ($gpDo === 'scan') {
         $start = $day('gp_start', $all[$d]['online']);
         $gpPosts->save($d, array(
             'start' => $start, 'months' => $months, 'homestart' => $day('gp_homestart', $start === null ? $all[$d]['online'] : $start), 'homedays' => $home,
-            'invoice' => mb_substr($gpPost('gp_invoice'), 0, 180, 'UTF-8'), 'note' => mb_substr($gpPost('gp_note'), 0, 5000, 'UTF-8'), 'state' => $gpPost('gp_closed') === '1' ? 'closed' : '',
+            'invoice' => mb_substr($gpPost('gp_invoice'), 0, 180, 'UTF-8'), 'price' => $price, 'note' => mb_substr($gpPost('gp_note'), 0, 5000, 'UTF-8'), 'state' => $gpPost('gp_closed') === '1' ? 'closed' : '',
             'mention' => $gpPost('gp_mention') === '1' ? 1 : 0,
         ) + ($gpPost('gp_relok_shown') === '1' ? array('relok' => $gpPost('gp_relok') === '1' ? 1 : 0) : array()), $gpUser);
         if (isset($_POST['gp_client']) && $gpClientTv && $gpPost('gp_client') !== $gpPost('gp_client_was')) {

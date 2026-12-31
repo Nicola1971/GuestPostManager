@@ -149,7 +149,7 @@ class GuestPosts
         $p = array(
             'id' => (int)$r['id'], 'title' => trim((string)$r['pagetitle']), 'published' => $published, 'deleted' => (bool)(int)$r['deleted'], 'kinds' => $kinds, 'client' => $client,
             'online' => $on > 86400 ? date('Y-m-d', $on) : '', 'home' => $home, 'links' => $links, 'flags' => array(),
-            'closed' => $a && $a['state'] === 'closed', 'agreed' => $a && $a['months'] !== null, 'invoice' => $a ? (string)$a['invoice'] : '', 'note' => $a ? (string)$a['note'] : '',
+            'closed' => $a && $a['state'] === 'closed', 'agreed' => $a && $a['months'] !== null, 'invoice' => $a ? (string)$a['invoice'] : '', 'note' => $a ? (string)$a['note'] : '', 'price' => $a && isset($a['price']) ? (float)$a['price'] : null,
             'mention' => $a && !empty($a['mention']), 'relok' => $a && !empty($a['relok']), 'ownstart' => $a ? (string)$a['start'] : '', 'ownhomestart' => $a ? (string)$a['homestart'] : '',
         );
         $p['start'] = $p['ownstart'] !== '' ? $p['ownstart'] : $p['online'];
@@ -232,7 +232,7 @@ class GuestPosts
     public function save($docid, array $values, $user)
     {
         $set = array('editedon=' . time(), 'editedby=' . (int)$user);
-        foreach (array('state', 'start', 'months', 'homestart', 'homedays', 'invoice', 'note', 'mention', 'relok') as $k) {
+        foreach (array('state', 'start', 'months', 'homestart', 'homedays', 'invoice', 'price', 'note', 'mention', 'relok') as $k) {
             if (array_key_exists($k, $values)) {
                 $set[] = $k . '=' . $this->store->quote($values[$k]);
             }
