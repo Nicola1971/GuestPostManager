@@ -8,6 +8,8 @@ class GuestSections
     public $folders = array();
     public $from = 0;
     public $to = 0;
+    /** false = the years are kept in the address, but not used ("Clients" has its own period) */
+    public $useYears = true;
     private $modx;
     private $store;
     /** id => array(parent, pagetitle, year, menuindex); false = not found */
@@ -38,7 +40,7 @@ class GuestSections
 
     public function on()
     {
-        return count($this->folders) || $this->from || $this->to;
+        return count($this->folders) || ($this->useYears && ($this->from || $this->to));
     }
 
     public function query()
@@ -74,7 +76,7 @@ class GuestSections
 
     public function inYears($id)
     {
-        if (!$this->from && !$this->to) {
+        if (!$this->useYears || (!$this->from && !$this->to)) {
             return true;
         }
         $y = $this->year($id);
@@ -190,7 +192,7 @@ class GuestSections
             $out[] = $this->name($f);
         }
         $out = count($out) ? array(implode(', ', $out)) : array();
-        if ($this->from || $this->to) {
+        if ($this->useYears && ($this->from || $this->to)) {
             $out[] = $this->from === $this->to ? (string)$this->from : trim(($this->from ? $lang['y_from'] . ' ' . $this->from : '') . ' ' . ($this->to ? $lang['y_to'] . ' ' . $this->to : ''));
         }
         return implode(', ', $out);

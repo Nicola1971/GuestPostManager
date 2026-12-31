@@ -121,6 +121,17 @@
         return [].slice.call(document.querySelectorAll('#gpForm .gp-check:checked')).map(function (c) { return c.value; });
     });
 
+    // clients: a year is a period from its first to its last day
+    var year = by('gpYear');
+    if (year) {
+        year.addEventListener('change', function () {
+            if (year.value === '-') { return; }
+            by('gpFrom').value = year.value ? year.value + '-01-01' : '';
+            by('gpTo').value = year.value ? year.value + '-12-31' : '';
+            year.form.submit();
+        });
+    }
+
     // agreement: the last day, while the person writes
     if (by('gpEdit')) {
         var forever = by('gpForever'), months = by('gpMonths'), start = by('gpStart'), days = by('gpHomeDays'), homeStart = by('gpHomeStart');

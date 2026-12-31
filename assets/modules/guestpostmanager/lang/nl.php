@@ -388,4 +388,11 @@ return array(
     'done_again' => 'Links gemarkeerd om opnieuw te controleren: {n}.',
     'nothing_fine' => 'De links van deze artikelen hebben geen waarschuwingen.',
     'nothing_again' => 'De links van deze artikelen zijn al gemarkeerd, of er zijn er geen.',
+    'period' => 'Periode',
+    'p_year' => 'Jaar',
+    'p_from' => 'Van',
+    'p_to' => 'Tot en met',
+    'p_other' => 'Gekozen datums',
+    'p_t' => 'Begin van de afspraak, of publicatie als die niet is ingevuld',
+    'p_note' => 'Alleen de artikelen waarvan de afspraak in deze periode begint: de aantallen en de bestanden van elke klant tellen alleen deze.',
 );

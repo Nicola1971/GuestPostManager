@@ -4,7 +4,7 @@
  * Guest posts and paid links of your site: find them, know who ordered them and until when to keep them
  *
  * @category    module
- * @version     0.6.1
+ * @version     0.6.2
  * @author      Nicola Lambathakis
  * @license     http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @icon        fa fa-handshake-o

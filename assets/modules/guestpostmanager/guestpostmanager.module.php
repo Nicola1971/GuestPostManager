@@ -1,6 +1,6 @@
 <?php
 /**
- * GuestPostManager 0.6.1 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
+ * GuestPostManager 0.6.2 for Evolution CMS 1.4.x, 3.1 and 3.5 (PHP 7.4 or later)
  *
  * Included by the module code (install/assets/modules/GuestPostManager.tpl)
  * inside evalModule(): the module properties are local variables.
@@ -16,11 +16,11 @@ if (!isset($modx) || !is_object($modx)) {
 }
 $gpPath = rtrim(str_replace('\\', '/', MODX_BASE_PATH), '/') . '/assets/modules/guestpostmanager/';
 require_once $gpPath . 'includes/functions.php';
-foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections', 'GuestExport', 'GuestCheck', 'GuestRemove', 'GuestMail') as $gpClass) {
+foreach (array('GuestStore', 'GuestLinks', 'GuestPosts', 'GuestSections', 'GuestPeriod', 'GuestExport', 'GuestCheck', 'GuestRemove', 'GuestMail') as $gpClass) {
     require_once $gpPath . 'classes/' . $gpClass . '.php';
 }
 
-$gpVersion = '0.6.1';
+$gpVersion = '0.6.2';
 $gpModuleId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $gpLang = gp_load_lang($gpPath . 'lang/', gp_cfg($modx, 'manager_language', 'english'));
 $gpUrl = 'index.php?a=112&id=' . $gpModuleId;
@@ -101,14 +101,17 @@ $gpSort = explode('-', $gpF['sort']) + array('', '');
 $gpSections = new GuestSections($modx, $gpStore);
 $gpSections->choose(isset($_GET['gp_sec']) ? $_GET['gp_sec'] : '', $gpGet('gp_yf'), $gpGet('gp_yt'));
 $gpUrl .= $gpSections->query();
-$gpList = $gpUrl . '&gp_tab=' . $gpTab . ($gpHasStates ? '&gp_state=' . $gpF['state'] : '') . '&gp_q=' . rawurlencode($gpF['q']);
+$gpSections->useYears = $gpTab !== 'clients';
+// in "Clients": when the agreements start
+$gpPeriod = $gpTab === 'clients' ? new GuestPeriod($gpGet('gp_from'), $gpGet('gp_to')) : new GuestPeriod();
+$gpList = $gpUrl . '&gp_tab=' . $gpTab . ($gpHasStates ? '&gp_state=' . $gpF['state'] : '') . '&gp_q=' . rawurlencode($gpF['q']) . $gpPeriod->query();
 $gpSortUrl = $gpList;
 $gpList .= '&gp_sort=' . $gpF['sort'];
 $gpHere = $gpList . '&gp_page=' . $gpF['page'];
 if (empty($_POST) && isset($gpColumns[$gpTab]) && !isset($_GET['gp_edit']) && !isset($_GET['gp_remove'])) {
     $gpNew = isset($_GET['gp_clear']) ? array() : $gpView;
     parse_str(ltrim($gpSections->query(), '&'), $gpNew['part']);
-    $gpNew[$gpTab] = array_filter(array('gp_state' => $gpF['state'], 'gp_q' => $gpF['q'], 'gp_sort' => $gpF['sort']), 'strlen');
+    $gpNew[$gpTab] = array_filter(array('gp_state' => $gpF['state'], 'gp_q' => $gpF['q'], 'gp_sort' => $gpF['sort'], 'gp_from' => $gpPeriod->from, 'gp_to' => $gpPeriod->to), 'strlen');
     $gpNew = (string)json_encode($gpNew);
     if (!isset($gpOpt[$gpViewKey]) || $gpOpt[$gpViewKey] !== $gpNew) {
         $gpStore->saveOptions(array($gpViewKey => $gpNew));
@@ -147,8 +150,8 @@ if (isset($_GET['gp_edit']) && $gpCanEdit) {
     }
 }
 // the line that says which filters are on
-$gpOnLine = function () use ($gpTab, $gpF, $gpStates, $gpSections, $gpRestored, $gpPlain, $gpLang) {
-    $says = array_filter(array(isset($gpStates[$gpTab]) && $gpF['state'] !== 'all' ? $gpLang['s_' . $gpTab . '_' . $gpF['state']] : '', $gpSections->text($gpLang), $gpF['q'] !== '' ? '"' . $gpF['q'] . '"' : ''), 'strlen');
+$gpOnLine = function () use ($gpTab, $gpF, $gpStates, $gpSections, $gpPeriod, $gpRestored, $gpPlain, $gpLang) {
+    $says = array_filter(array(isset($gpStates[$gpTab]) && $gpF['state'] !== 'all' ? $gpLang['s_' . $gpTab . '_' . $gpF['state']] : '', $gpSections->text($gpLang), $gpPeriod->text($gpLang), $gpF['q'] !== '' ? '"' . $gpF['q'] . '"' : ''), 'strlen');
     return !count($says) ? '' : '<span id="gpOn"' . ($gpRestored ? ' class="gp-on"' : '') . '>' . gp_h(gp_ph($gpLang[$gpRestored ? 'on_back' : 'on_now'], array('what' => implode(' + ', $says))))
         . ' <a id="gpClear" href="' . gp_h($gpPlain . '&gp_tab=' . $gpTab . '&gp_clear=1') . '">' . gp_h($gpLang['on_clear']) . '</a></span>';
 };

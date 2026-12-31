@@ -388,4 +388,11 @@ return array(
     'done_again' => 'Liens marqués à revérifier : {n}.',
     'nothing_fine' => 'Les liens de ces articles n\'ont pas d\'avertissement.',
     'nothing_again' => 'Les liens de ces articles sont déjà marqués, ou il n\'y en a pas.',
+    'period' => 'Période',
+    'p_year' => 'Année',
+    'p_from' => 'Du',
+    'p_to' => 'Au',
+    'p_other' => 'Dates choisies',
+    'p_t' => 'Début de l\'accord, ou publication s\'il n\'est pas indiqué',
+    'p_note' => 'Seulement les articles dont l\'accord commence dans cette période : les chiffres et les fichiers de chaque client ne comptent que ceux-ci.',
 );

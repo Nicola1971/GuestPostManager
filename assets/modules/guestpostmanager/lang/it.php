@@ -385,4 +385,11 @@ return array(
     'done_again' => 'Link segnati da ricontrollare: {n}.',
     'nothing_fine' => 'I link di questi articoli non hanno avvisi.',
     'nothing_again' => 'I link di questi articoli sono già segnati, oppure non ce ne sono.',
+    'period' => 'Periodo',
+    'p_year' => 'Anno',
+    'p_from' => 'Dal',
+    'p_to' => 'Al',
+    'p_other' => 'Date scelte',
+    'p_t' => 'Inizio dell\'accordo, o pubblicazione se non è indicato',
+    'p_note' => 'Solo gli articoli con l\'accordo iniziato in questo periodo: i numeri e i file di ogni cliente contano solo questi.',
 );

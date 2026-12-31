@@ -388,4 +388,11 @@ return array(
     'done_again' => 'Zum erneuten Prüfen markierte Links: {n}.',
     'nothing_fine' => 'Die Links dieser Artikel haben keine Warnungen.',
     'nothing_again' => 'Die Links dieser Artikel sind schon markiert, oder es gibt keine.',
+    'period' => 'Zeitraum',
+    'p_year' => 'Jahr',
+    'p_from' => 'Von',
+    'p_to' => 'Bis',
+    'p_other' => 'Gewählte Daten',
+    'p_t' => 'Beginn der Vereinbarung, oder Veröffentlichung, wenn nicht angegeben',
+    'p_note' => 'Nur die Artikel, deren Vereinbarung in diesem Zeitraum beginnt: Die Zahlen und die Dateien jedes Kunden zählen nur diese.',
 );

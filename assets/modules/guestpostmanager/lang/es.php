@@ -388,4 +388,11 @@ return array(
     'done_again' => 'Enlaces marcados para revisar: {n}.',
     'nothing_fine' => 'Los enlaces de estos artículos no tienen avisos.',
     'nothing_again' => 'Los enlaces de estos artículos ya están marcados, o no hay ninguno.',
+    'period' => 'Periodo',
+    'p_year' => 'Año',
+    'p_from' => 'Desde',
+    'p_to' => 'Hasta',
+    'p_other' => 'Fechas elegidas',
+    'p_t' => 'Inicio del acuerdo, o publicación si no está indicado',
+    'p_note' => 'Solo los artículos cuyo acuerdo empieza en este periodo: los números y los archivos de cada cliente cuentan solo estos.',
 );

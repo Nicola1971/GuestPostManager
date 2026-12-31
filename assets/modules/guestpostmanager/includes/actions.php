@@ -151,9 +151,12 @@ if ($gpDo === 'scan') {
         $gpName = $gpPost('gp_client');
         $gpKeys = GuestExport::forClient();
         // the posts on the site, also the closed ones; not the drafts
-        $gpRows = array_filter($gpPart, function ($p) use ($gpName) { return !$p['draft'] && !$p['deleted'] && gp_plain($p['client']) === gp_plain($gpName) && $p['client'] !== ''; });
+        $gpRows = array_filter($gpPart, function ($p) use ($gpName, $gpPeriod) { return $gpPeriod->has($p['start']) && !$p['draft'] && !$p['deleted'] && gp_plain($p['client']) === gp_plain($gpName) && $p['client'] !== ''; });
         $gpRows = gp_sort($gpRows, 'asc', function ($p) { return $p['start']; });
         $gpLines = array($gpLang['h_client'] . ': ' . $gpName, $gpLang['shown'] . ': ' . count($gpRows));
+        if ($gpPeriod->on()) {
+            $gpLines[] = $gpLang['period'] . ': ' . $gpPeriod->text($gpLang);
+        }
         $gpFile = $gpName;
     } else {
         $gpKeys = array_values(array_intersect(array_keys(GuestExport::columns($gpLang)), (array)(isset($_POST['gp_cols']) ? $_POST['gp_cols'] : array())));

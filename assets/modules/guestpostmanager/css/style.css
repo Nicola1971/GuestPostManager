@@ -1,4 +1,4 @@
-/* GuestPostManager 0.6.1 - look of AdvancedUserManager, categories, spacing and font sizes of MakeExtras */
+/* GuestPostManager 0.6.2 - look of AdvancedUserManager, categories, spacing and font sizes of MakeExtras */
 body {
     --gp-card: #fff; --gp-text: #2f3640; --gp-line: #e3e7ec; --gp-field: #fff; --gp-field-line: #ced4da;
     --gp-soft: #f3f6f9; --gp-accent: #0b6fc2; --gp-accent-soft: #e5f1fb; --gp-muted: #667080;
@@ -260,3 +260,7 @@ body > h1 small {margin-left: 6px; font-size: 12px;}
 @media (max-width: 600px) {.gp .gp-filters-1 {grid-template-columns: minmax(0, 1fr);}}
 .gp .gp-table tbody tr.gp-hit > td {background: var(--gp-accent-soft);}
 .gp-filters-1 + .gp-resetline {margin: 0 0 14px;}
+/* period in "Clients" */
+.gp .gp-filters-p {grid-template-columns: minmax(0, 420px) 150px 170px 170px 176px;}
+@media (max-width: 1100px) {.gp .gp-filters-p {grid-template-columns: repeat(3, minmax(0, 1fr));} .gp .gp-filters-p .gp-wide {grid-column: 1 / -1;}}
+@media (max-width: 600px) {.gp .gp-filters-p {grid-template-columns: minmax(0, 1fr);}}

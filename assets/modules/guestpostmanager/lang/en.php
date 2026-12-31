@@ -385,4 +385,11 @@ return array(
     'done_again' => 'Links marked to check again: {n}.',
     'nothing_fine' => 'The links of these articles have no warnings.',
     'nothing_again' => 'The links of these articles are already marked, or there are none.',
+    'period' => 'Period',
+    'p_year' => 'Year',
+    'p_from' => 'From',
+    'p_to' => 'To',
+    'p_other' => 'Chosen dates',
+    'p_t' => 'Start of the agreement, or publication if it is not indicated',
+    'p_note' => 'Only the articles whose agreement starts in this period: the numbers and the files of each client count only these.',
 );
