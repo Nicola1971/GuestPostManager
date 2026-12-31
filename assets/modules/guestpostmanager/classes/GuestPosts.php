@@ -193,7 +193,7 @@ class GuestPosts
                 $f[] = 'expired';
             }
         }
-        if (!$p['closed'] && !$p['draft'] && count(array_filter($there, function ($l) { return in_array($l['answer'], array('gone', 'down'), true); }))) {
+        if (!$p['closed'] && !$p['draft'] && count(array_filter($there, array('GuestLinks', 'isDead')))) {
             $f[] = 'dead';
         }
         // the days on the home page have their own end, also when the rest is closed

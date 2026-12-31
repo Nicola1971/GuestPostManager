@@ -192,6 +192,8 @@ class GuestCheck
     {
         foreach ($answers as $url => $a) {
             $this->modx->db->query('UPDATE ' . $this->store->table('guestposts_links') . ' SET checkedon=' . time() . ', answer=' . $this->store->quote($a[0]) . ', code=' . (int)$a[1] . ', movedto=' . $this->store->quote(substr($a[2], 0, 190))
+                // it answers: what a person said about the old warning is over
+                . ($a[0] === 'ok' ? ", fine=''" : '')
                 . " WHERE hash='" . sha1($url) . "'");
         }
     }

@@ -11,7 +11,7 @@
 - **Links worth selling**: the articles you set aside stay in a list of their own, with their links. Go through them for your SEO checks, or offer the site to buy the link.
 - **Clients**: posts, invoices, prices and deadlines of each client, with all its articles one click away. Search an invoice number to find its post.
 - **Export**: Excel, CSV and PDF, with the columns you choose, of the selected posts or of the filtered list, and of the links found in the site. For each client, a file ready to send.
-- **Link check**: with a button, asks the sites of the clients whether the linked pages still exist, and tells you about missing pages and changed domains. What is left in doubt waits in its own filter, with an orange dot. A link that does not open can be marked, to check it again later.
+- **Link check**: with a button, asks the sites of the clients whether the linked pages still exist, and tells you about missing pages and changed domains. What is left in doubt waits in its own filter, with an orange dot. Select the articles to check only their links, to say that a link is fine when it opens for you, or to mark it and check it again later.
 - **Do-follow check** (optional): if you promise do-follow links, warns when the link of a client is `nofollow` or `sponsored`. It reads the text of the article: what a plugin or the template adds on the page is not seen. Posts whose client accepts it can be left out. Google asks for one of the two on paid links: the choice is yours.
 - **Link removal**: takes the client's links out of the selected articles and leaves the words, with a preview and an undo. In **Find** it also works on any other article, for one link or for the ones you tick.
 - **Brand mentions**: label the posts that name the client without a link, and the missing link is no longer reported.
@@ -60,6 +60,10 @@ You already have a TV with the options `no||si`? It works as it is: write `si` a
 3. **Input type**: Check Box. **Input option values**: `In home==si`. The value saved is the same `si` as before.
 4. **Default value**: delete the text, leave the field empty and save.
 5. **Check**: the articles on the home page are still ticked, and the home page shows the same ones. Articles that hold an old `no` are simply not ticked: the `no` goes away the next time you save them.
+
+## 0.6.1
+- Links of the selected articles: new buttons "Check now", "It is fine" and "Mark to check again"
+- "It is fine" also for the pages that did not answer
 
 ## 0.6.0
 - First public version

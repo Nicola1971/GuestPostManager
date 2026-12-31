@@ -42,6 +42,7 @@ $gpKinds = $gpPosts->kinds();
         <?php if ($gpF['state'] !== 'no') { ?><button class="btn btn-secondary" name="gp_do" value="no" data-sel disabled title="<?= gp_h($gpLang['a_no_t']) ?>"><i class="fa fa-ban"></i> <?= gp_h($gpLang['a_no']) ?></button><?php }
         if ($gpF['state'] === 'no' || $gpF['state'] === 'all') { ?><button class="btn btn-secondary" name="gp_do" value="maybe" data-sel disabled><i class="fa fa-undo"></i> <?= gp_h($gpLang['a_maybe']) ?></button><?php } ?>
         <button class="btn btn-secondary" name="gp_do" value="remove" data-sel disabled title="<?= gp_h($gpLang['a_remove_links_t']) ?>"><i class="fa fa-chain-broken"></i> <?= gp_h($gpLang['a_remove']) ?></button>
+        <?php include $gpPath . 'includes/checks.php'; ?>
         <button type="button" class="btn btn-secondary" id="gpExportOpen" aria-expanded="false" aria-controls="gpExport"><i class="fa fa-download"></i> <?= gp_h($gpLang['export']) ?></button>
         <span class="gp-right"><span id="gpShown"><?= gp_h($gpLang['shown']) ?>: <b><?= $gpTotal ?></b> / <?= count($gpPart) ?></span></span>
     </div>

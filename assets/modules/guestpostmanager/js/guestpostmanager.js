@@ -94,14 +94,15 @@
     }
 
     // do the sites of the clients answer? A few at a time
-    var check = by('gpCheck'), text = by('gpCheckText');
-    if (check) {
-        var done = 0;
+    var watch = function (check, text, chosen) {
+        if (!check) { return; }
+        var done = 0, docs = null;
         var step = function () {
             var f = new FormData();
             f.append('gp_do', 'check');
             f.append('gp_token', check.dataset.token);
             f.append('gp_since', check.dataset.now);
+            if (docs) { docs.forEach(function (d) { f.append('gp_sel[]', d); }); }
             fetch(check.dataset.url, {method: 'POST', body: f, credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (r) {
                 done += r.done;
                 if (r.left > 0 && r.done > 0) {
@@ -113,8 +114,12 @@
                 }
             }).catch(function () { text.textContent = text.dataset.net; check.disabled = false; });
         };
-        check.addEventListener('click', function () { check.disabled = true; done = 0; text.textContent = text.dataset.run; step(); });
-    }
+        check.addEventListener('click', function () { docs = chosen ? chosen() : null; check.disabled = true; done = 0; text.textContent = text.dataset.run; step(); });
+    };
+    watch(by('gpCheck'), by('gpCheckText'));
+    watch(by('gpCheckSel'), by('gpCheckSelText'), function () {
+        return [].slice.call(document.querySelectorAll('#gpForm .gp-check:checked')).map(function (c) { return c.value; });
+    });
 
     // agreement: the last day, while the person writes
     if (by('gpEdit')) {

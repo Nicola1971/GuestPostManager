@@ -50,6 +50,7 @@ sort($gpNames);
         <button class="btn btn-secondary" name="gp_do" value="reopen" data-sel disabled title="<?= gp_h($gpLang['a_reopen_t']) ?>"><i class="fa fa-undo"></i> <?= gp_h($gpLang['a_reopen']) ?></button>
         <button class="btn btn-secondary" name="gp_do" value="unmark" data-sel disabled title="<?= gp_h(gp_ph($gpLang['a_unmark_t'], array('tv' => $gpCfg['mark_tv']))) ?>"><i class="fa fa-times"></i> <?= gp_h($gpLang['a_unmark']) ?></button>
         <button class="btn btn-secondary" name="gp_do" value="remove" data-sel disabled title="<?= gp_h($gpLang['a_remove_t']) ?>"><i class="fa fa-chain-broken"></i> <?= gp_h($gpLang['a_remove']) ?></button>
+        <?php include $gpPath . 'includes/checks.php'; ?>
         <button type="button" class="btn btn-secondary" id="gpExportOpen" aria-expanded="false" aria-controls="gpExport"><i class="fa fa-download"></i> <?= gp_h($gpLang['export']) ?></button>
         <span class="gp-right"><span id="gpShown"><?= gp_h($gpLang['shown']) ?>: <b><?= $gpTotal ?></b> / <?= count($gpPart) ?></span></span>
     </div>

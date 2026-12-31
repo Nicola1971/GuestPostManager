@@ -211,21 +211,61 @@ class GuestLinks
         return $l['answer'] === 'unsure' && (int)$l['code'] >= 400 ? ($l['movedto'] !== '' ? 'moved' : '') : $l['answer'];
     }
 
-    /** a doubt that nobody has looked at; if the next check says something else, it is one again */
-    public static function toLook(array $l)
+    /** what the last check found wrong: gone, down, unsure, moved, or '' */
+    public static function warning(array $l)
     {
-        $d = self::doubt($l);
-        return $d !== '' && $l['fine'] !== $d . '|' . $l['movedto'];
+        return $l['present'] && in_array($l['answer'], array('gone', 'down'), true) ? $l['answer'] : self::doubt($l);
     }
 
-    /** a person looked at the page: this answer is all right, in all the articles with the same address */
-    public function fine($docid, $id)
+    /** a person looked at this warning and found the page all right; if a later check says something else, it does not hold */
+    private static function isFine(array $l)
     {
-        foreach ($this->store->rows('SELECT * FROM ' . $this->table() . ' WHERE present=1 AND docid=' . (int)$docid . ' AND id=' . (int)$id) as $l) {
-            if (self::doubt($l) !== '') {
-                $this->modx->db->query('UPDATE ' . $this->table() . ' SET fine=' . $this->store->quote(self::doubt($l) . '|' . $l['movedto']) . ' WHERE hash=' . $this->store->quote($l['hash']));
+        return $l['fine'] !== '' && $l['fine'] === self::warning($l) . '|' . $l['movedto'];
+    }
+
+    /** a doubt that nobody has looked at */
+    public static function toLook(array $l)
+    {
+        return self::doubt($l) !== '' && !self::isFine($l);
+    }
+
+    /** page not found or site that does not answer, and nobody has said that it is all right */
+    public static function isDead(array $l)
+    {
+        return in_array(self::warning($l), array('gone', 'down'), true) && !self::isFine($l);
+    }
+
+    /** a person looked: these links are all right. Takes off warnings, in all the articles with the same address, and marks. Returns how many */
+    public function fine(array $links)
+    {
+        $n = 0;
+        foreach ($links as $l) {
+            $new = self::toLook($l) || self::isDead($l);
+            if (!$l['present'] || (!$new && !(int)$l['again'])) {
+                continue;
+            }
+            $n++;
+            if ($new) {
+                $this->modx->db->query('UPDATE ' . $this->table() . ' SET fine=' . $this->store->quote(self::warning($l) . '|' . $l['movedto']) . ' WHERE hash=' . $this->store->quote($l['hash']));
+            }
+            $this->modx->db->query('UPDATE ' . $this->table() . ' SET again=0 WHERE id=' . (int)$l['id']);
+        }
+        return $n;
+    }
+
+    /** marks the links of one article to check again: the ones with a warning, or all if there is none. Returns how many */
+    public function markAgain(array $links)
+    {
+        $there = array_filter($links, function ($l) { return $l['present']; });
+        $some = array_filter($there, function ($l) { return self::toLook($l) || self::isDead($l); });
+        $n = 0;
+        foreach (count($some) ? $some : $there as $l) {
+            if (!(int)$l['again']) {
+                $this->modx->db->query('UPDATE ' . $this->table() . ' SET again=' . time() . ' WHERE id=' . (int)$l['id']);
+                $n++;
             }
         }
+        return $n;
     }
 
     /** a link that did not open, to check again: marks it, or takes the mark off */

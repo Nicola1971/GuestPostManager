@@ -24,6 +24,21 @@ $gpClient = function ($doc, $name) use ($gpStore, $gpClientTv) {
     return $gpStore->saveValue($gpClientTv, $doc, $name);
 };
 
+/** links of some articles: docid => array(links). Those of the client, or in "Find" all the ones shown */
+$gpChosen = function (array $docs) use ($gpTab, $gpPosts, $gpLinks) {
+    $out = array();
+    if ($gpTab === 'links') {
+        foreach ($gpLinks->byArticle($docs) as $d => $list) {
+            $out[$d] = array(array_filter($list, function ($l) { return $l['present'] && !$l['ignored']; }));
+        }
+        return $out;
+    }
+    foreach (array_intersect_key($gpPosts->all(), array_flip($docs)) as $d => $p) {
+        $out[$d] = array($p['paid']);
+    }
+    return $out;
+};
+
 if ($gpDo === 'scan') {
     @set_time_limit(300);
     $gpBack = $gpUrl . '&gp_tab=links&gp_state=new';
@@ -165,6 +180,10 @@ if ($gpDo === 'scan') {
     } else {
         $gpItems = $gpPosts->all();
     }
+    if (isset($_POST['gp_sel'])) {
+        // only the selected articles, also with the agreement closed
+        $gpItems = array_map(function ($p) { return array('closed' => false, 'deleted' => false, 'paid' => $p[0]); }, $gpChosen($gpDocs));
+    }
     $since = $gpNumber($gpPost('gp_since'), 0, 999999) === null ? min((int)$gpPost('gp_since'), time()) : time();
     list($urls, $left) = GuestCheck::next($gpItems, $since);
     if (count($urls)) {
@@ -178,6 +197,12 @@ if ($gpDo === 'scan') {
     header('Cache-Control: no-store');
     echo json_encode(array('done' => count($urls), 'left' => $left));
     exit;
+} elseif (in_array($gpDo, array('fine', 'again'), true)) {
+    $n = 0;
+    foreach ($gpChosen($gpDocs) as $p) {
+        $n += $gpDo === 'fine' ? $gpLinks->fine($p[0]) : $gpLinks->markAgain($p[0]);
+    }
+    $msg[] = $n ? array('success', gp_h(gp_ph($gpLang['done_' . $gpDo], array('n' => $n)))) : array('alert', gp_h($gpLang['nothing_' . $gpDo]));
 } elseif ($gpDo === 'remove') {
     // first the preview, nothing changes yet
     $_SESSION['guestpostmanager_remove'] = array('docs' => $gpDocs, 'link' => 0);
@@ -230,13 +255,9 @@ if ($gpDo === 'scan') {
     } else {
         $msg[] = array('alert', gp_h($gpLang['not_marked']));
     }
-} elseif (preg_match('/^(again|checked|fine):(\d+):(\d+)$/', $gpDo, $m)) {
+} elseif (preg_match('/^(again|checked):(\d+):(\d+)$/', $gpDo, $m)) {
     if (count($gpStore->visible(array($m[2])))) {
-        if ($m[1] === 'fine') {
-            $gpLinks->fine((int)$m[2], (int)$m[3]);
-        } else {
-            $gpLinks->again((int)$m[2], (int)$m[3], $m[1] === 'again');
-        }
+        $gpLinks->again((int)$m[2], (int)$m[3], $m[1] === 'again');
         // back to the same line of the list
         $gpBack .= '#gpLink' . (int)$m[3];
     }

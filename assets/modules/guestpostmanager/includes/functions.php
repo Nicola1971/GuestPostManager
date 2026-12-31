@@ -298,14 +298,14 @@ function gp_answer(array $l, array $lang)
         return '';
     }
     $text = gp_ph($lang['an_' . $l['answer']], array('site' => $l['movedto']));
-    $class = in_array($l['answer'], array('gone', 'down'), true) ? 'gp-badge gp-flag' : (GuestLinks::toLook($l) ? 'gp-badge' : 'gp-rel');
+    $class = GuestLinks::isDead($l) ? 'gp-badge gp-flag' : (GuestLinks::toLook($l) ? 'gp-badge' : 'gp-rel');
     return '<span class="' . $class . '" data-answer="' . gp_h($l['answer']) . '" title="' . gp_h($lang['an_' . $l['answer'] . '_t'] . ' ' . gp_ph($lang['checked_on'], array('date' => date('d/m/Y', (int)$l['checkedon'])))) . '">' . gp_h($text . ((int)$l['code'] >= 300 ? ' (' . (int)$l['code'] . ')' : ((int)$l['code'] < 0 ? ' (cURL ' . -(int)$l['code'] . ')' : ''))) . '</span>';
 }
 
 /** the links to show for an article: those that need a look must not end under "more" */
 function gp_first(array $links)
 {
-    $first = function ($l) { return $l['present'] && ((int)$l['again'] || in_array($l['answer'], array('gone', 'down'), true) || GuestLinks::toLook($l)) ? 0 : 1; };
+    $first = function ($l) { return $l['present'] && ((int)$l['again'] || GuestLinks::isDead($l) || GuestLinks::toLook($l)) ? 0 : 1; };
     usort($links, function ($a, $b) use ($first) { return array($first($a), (int)$a['id']) <=> array($first($b), (int)$b['id']); });
     return array_slice($links, 0, 5);
 }
@@ -320,9 +320,6 @@ function gp_again(array $l, $doc, $canEdit, $form, array $lang)
     $says = $on ? '<span class="gp-badge" data-again>' . gp_h(gp_ph($lang['again_on'], array('date' => date('d/m/Y', $on)))) . '</span>' : '';
     if (!$canEdit) {
         return $says;
-    }
-    if (GuestLinks::toLook($l)) {
-        $says .= ' <button class="gp-link" form="' . $form . '" name="gp_do" value="fine:' . (int)$doc . ':' . (int)$l['id'] . '" title="' . gp_h($lang['fine_set_t']) . '">' . gp_h($lang['fine_set']) . '</button>';
     }
     return $says . ' <button class="gp-link" form="' . $form . '" name="gp_do" value="' . ($on ? 'checked' : 'again') . ':' . (int)$doc . ':' . (int)$l['id'] . '" title="' . gp_h($lang[$on ? 'again_off_t' : 'again_set_t']) . '">' . gp_h($lang[$on ? 'again_off' : 'again_set']) . '</button>';
 }
